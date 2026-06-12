@@ -1,0 +1,387 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>01 · Graphs & Data — GNN Explorer</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;700;800;900&family=IBM+Plex+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="assets/style.css">
+<link rel="icon" type="image/svg+xml" href="assets/favicon.svg">
+</head>
+<body>
+<main>
+  <p class="crumb"><b>01</b><span data-i18n="crumb"></span></p>
+  <div class="pagehead">
+    <div class="bignum">01</div>
+    <h1 data-i18n="h1"></h1>
+    <p class="lead" data-i18n-html="lead"></p>
+  </div>
+
+  <!-- 1 · what is a graph -->
+  <section class="sec first">
+    <p class="kicker"><span class="No">1</span><span data-i18n="s1.k"></span></p>
+    <h2 data-i18n="s1.h"></h2>
+    <p data-i18n-html="s1.p1"></p>
+    <div class="grid s32">
+      <div class="panel">
+        <div class="panel-h"><span class="dot"></span><span id="graphTitle"></span>
+          <span class="right">
+            <span class="seg" id="graphPick">
+              <button data-g="test" class="on" data-i18n="ui.testgraph"></button>
+              <button data-g="train" data-i18n="ui.traingraph"></button>
+            </span>
+          </span>
+        </div>
+        <div class="panel-b">
+          <svg id="mainGraph" style="width:100%"></svg>
+          <p class="note" style="margin:10px 0 0" data-i18n="s1.hint"></p>
+        </div>
+      </div>
+      <div class="panel">
+        <div class="panel-h"><span data-i18n="s1.inspect"></span></div>
+        <div class="panel-b" id="inspector"></div>
+        <div class="panel-h" style="border-top:1px solid var(--line)"><span data-i18n="s1.stats"></span></div>
+        <div class="panel-b">
+          <div class="statline" id="gStats" style="border:0"></div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 2 · features & labels -->
+  <section class="sec">
+    <p class="kicker"><span class="No">2</span><span data-i18n="s2.k"></span></p>
+    <h2 data-i18n="s2.h"></h2>
+    <p data-i18n-html="s2.p1"></p>
+    <div class="grid c2">
+      <div class="panel">
+        <div class="panel-h"><span class="dot"></span><span data-i18n="s2.fpanel"></span></div>
+        <div class="panel-b">
+          <div class="scalebar"><span>0.0</span><span class="bar"></span><span>1.0</span></div>
+          <p class="note" data-i18n="s2.fnote"></p>
+          <div style="display:flex;gap:10px;align-items:center;margin-top:8px">
+            <label class="ctl"><span data-i18n="s2.try"></span>
+              <input type="range" id="featSlider" min="0" max="100" value="50">
+            </label>
+            <svg id="featDemo" width="64" height="64" viewBox="0 0 64 64">
+              <circle cx="32" cy="32" r="22" id="featCircle" stroke="#0B0B0C" stroke-width="1.5"/>
+              <text x="32" y="32" text-anchor="middle" dominant-baseline="central" id="featText" font-family="IBM Plex Mono" font-size="11" font-weight="600"></text>
+            </svg>
+            <span class="readout" id="featVal"></span>
+          </div>
+        </div>
+      </div>
+      <div class="panel">
+        <div class="panel-h"><span class="dot" style="background:#1F5EDC"></span><span data-i18n="s2.lpanel"></span></div>
+        <div class="panel-b">
+          <p style="font-size:14px;margin-top:0" data-i18n-html="s2.lnote"></p>
+          <div class="legend" style="margin-top:4px">
+            <span><i style="background:#fff;border-color:#1F5EDC;border-width:3px"></i><span data-i18n="ui.class0"></span></span>
+            <span><i style="background:#fff;border-color:#E63312;border-width:3px"></i><span data-i18n="ui.class1"></span></span>
+          </div>
+          <p class="note" data-i18n="s2.semisup"></p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 3 · undirected = 2 directed -->
+  <section class="sec">
+    <p class="kicker"><span class="No">3</span><span data-i18n="s3.k"></span></p>
+    <h2 data-i18n="s3.h"></h2>
+    <p data-i18n-html="s3.p1"></p>
+    <div class="panel">
+      <div class="panel-h"><span class="dot"></span><span data-i18n="s3.panel"></span>
+        <span class="right"><span class="seg" id="dirSeg">
+          <button class="on" data-d="u" data-i18n="s3.undirected"></button>
+          <button data-d="d" data-i18n="s3.directed"></button>
+        </span></span>
+      </div>
+      <div class="panel-b">
+        <div class="grid s32">
+          <svg id="dirGraph" style="width:100%"></svg>
+          <div>
+            <p style="font-size:14px;margin-top:0" id="dirCaption"></p>
+            <div class="statline">
+              <div class="stat"><span class="k" data-i18n="s3.undirected"></span><span class="v" id="cntU">6</span></div>
+              <div class="stat"><span class="k" data-i18n="s3.directedpairs"></span><span class="v red" id="cntD">12</span></div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 4 · adjacency -->
+  <section class="sec">
+    <p class="kicker"><span class="No">4</span><span data-i18n="s4.k"></span></p>
+    <h2 data-i18n="s4.h"></h2>
+    <p data-i18n-html="s4.p1"></p>
+    <div class="grid s23">
+      <div class="panel">
+        <div class="panel-h"><span class="dot"></span><span data-i18n="s4.adjm"></span></div>
+        <div class="panel-b matwrap"><table class="mat" id="adjTable"></table>
+          <p class="note" style="margin-bottom:0" data-i18n="s4.hover"></p>
+        </div>
+      </div>
+      <div class="panel">
+        <div class="panel-h"><span data-i18n="s4.nbrlist"></span></div>
+        <div class="panel-b matwrap"><table class="mat" id="nbrTable"></table></div>
+        <div class="panel-b" style="border-top:1px solid var(--hair)">
+          <svg id="adjGraph" style="width:100%"></svg>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- quiz -->
+  <section class="sec">
+    <p class="kicker"><span class="No">5</span><span data-i18n="ui.quiz"></span></p>
+    <div id="quiz"></div>
+  </section>
+</main>
+
+<script src="assets/gnn-core.js"></script>
+<script src="assets/app.js"></script>
+<script>
+const PAGE_I18N = {
+  'crumb': { en: 'Chapter 01 · Graphs & Data', de: 'Kapitel 01 · Graphen & Daten' },
+  'h1': { en: 'A network is data with structure', de: 'Ein Netzwerk ist Struktur als Datensatz' },
+  'lead': {
+    en: 'Images live on grids, text lives on sequences — but molecules, social networks and knowledge bases live on <b>graphs</b>. Meet the two tiny graphs that power every chapter of this site.',
+    de: 'Bilder leben auf Gittern, Text auf Sequenzen — aber Moleküle, soziale Netze und Wissensbasen leben auf <b>Graphen</b>. Hier sind die zwei kleinen Graphen, die jedes Kapitel dieser Seite antreiben.'
+  },
+  's1.k': { en: 'Nodes & edges', de: 'Knoten & Kanten' },
+  's1.h': { en: 'The cast: 6 test nodes, 8 training nodes', de: 'Die Besetzung: 6 Test-, 8 Trainingsknoten' },
+  's1.p1': {
+    en: 'A graph G = (V,E) is a set of <b>nodes</b> connected by <b>edges</b>. The exercise sheet uses two of them: a <b>training graph</b> (8 nodes) the model learns from, and a <b>test graph</b> (6 nodes) it has never seen. Click a node to inspect it — drag nodes around if a layout annoys you.',
+    de: 'Ein Graph G = (V,E) ist eine Menge von <b>Knoten</b>, verbunden durch <b>Kanten</b>. Der Übungszettel nutzt zwei davon: einen <b>Trainingsgraphen</b> (8 Knoten), aus dem das Modell lernt, und einen <b>Testgraphen</b> (6 Knoten), den es nie gesehen hat. Klick einen Knoten an — und zieh Knoten herum, wenn dich ein Layout stört.'
+  },
+  's1.hint': { en: 'Click = inspect · drag = move. Fill = feature value, ring = class label.', de: 'Klick = inspizieren · Ziehen = verschieben. Füllung = Feature-Wert, Ring = Klassenlabel.' },
+  's1.inspect': { en: 'Node inspector', de: 'Knoten-Inspektor' },
+  's1.stats': { en: 'Graph stats', de: 'Graph-Statistik' },
+  's1.empty': { en: 'Click any node in the graph …', de: 'Klick einen Knoten im Graphen an …' },
+  's1.deg': { en: 'Degree', de: 'Grad' },
+  's1.nbrs': { en: 'Neighbours', de: 'Nachbarn' },
+  's1.feat': { en: 'Feature x', de: 'Feature x' },
+  's1.lab': { en: 'Label y', de: 'Label y' },
+  'stat.nodes': { en: 'Nodes |V|', de: 'Knoten |V|' },
+  'stat.edges': { en: 'Edges |E|', de: 'Kanten |E|' },
+  'stat.avgdeg': { en: 'Avg degree', de: 'Ø Grad' },
+  's2.k': { en: 'Features & labels', de: 'Features & Labels' },
+  's2.h': { en: 'Each node carries a number — and a colour', de: 'Jeder Knoten trägt eine Zahl — und eine Farbe' },
+  's2.p1': {
+    en: 'Every node i has a <b>feature vector</b> x<sub>i</sub>. To keep everything visualisable, the exercise uses a single dimension: one number between 0 and 1, drawn as the node’s fill. The <b>label</b> y<sub>i</sub> ∈ {0, 1} is what we want to predict — drawn as the ring. The GNN’s job on the test graph: look at features <i>and structure</i>, then recover the hidden classes.',
+    de: 'Jeder Knoten i besitzt einen <b>Feature-Vektor</b> x<sub>i</sub>. Damit alles visualisierbar bleibt, nutzt die Übung eine einzige Dimension: eine Zahl zwischen 0 und 1, gezeichnet als Füllung des Knotens. Das <b>Label</b> y<sub>i</sub> ∈ {0, 1} ist das Vorhersageziel — gezeichnet als Ring. Der Job des GNN auf dem Testgraphen: Features <i>und Struktur</i> ansehen und die versteckten Klassen rekonstruieren.'
+  },
+  's2.fpanel': { en: 'Feature scale', de: 'Feature-Skala' },
+  's2.fnote': { en: 'In the exercise: x ∈ ℝ¹, e.g. x₁ = 0.9 (test graph). Darker = larger.', de: 'In der Übung: x ∈ ℝ¹, z. B. x₁ = 0,9 (Testgraph). Dunkler = größer.' },
+  's2.try': { en: 'Try it', de: 'Ausprobieren' },
+  's2.lpanel': { en: 'Class labels', de: 'Klassenlabels' },
+  's2.lnote': {
+    en: 'Two classes. Look at the graphs above: class <b style="color:#E63312">1</b> nodes cluster around high-feature neighbourhoods — the pattern is <i>relational</i>, not just “big number ⇒ class 1”. Node 6 of the training graph has x = 0.2 yet class 1, because of <i>where it sits</i>.',
+    de: 'Zwei Klassen. Schau in die Graphen oben: Klasse-<b style="color:#E63312">1</b>-Knoten häufen sich um Nachbarschaften mit hohen Features — das Muster ist <i>relational</i>, nicht bloß „große Zahl ⇒ Klasse 1“. Knoten 6 des Trainingsgraphen hat x = 0,2 und trotzdem Klasse 1 — wegen seiner <i>Lage</i>.'
+  },
+  's2.semisup': { en: 'This task is node classification: one prediction per node.', de: 'Diese Aufgabe ist Node Classification: eine Vorhersage pro Knoten.' },
+  's3.k': { en: 'Direction', de: 'Richtung' },
+  's3.h': { en: 'One undirected edge = two directed edges', de: 'Eine ungerichtete Kante = zwei gerichtete Kanten' },
+  's3.p1': {
+    en: 'The graphs of the exercise are <b>undirected</b> — friendship goes both ways. But message passing frameworks store edges as <b>directed</b> pairs, so every undirected edge {a, b} is stored twice: a→b and b→a. That is exactly why the PyG <code style="font-family:var(--mono)">edge_index</code> in Chapter 04 lists 12 pairs for 6 edges. Toggle the view:',
+    de: 'Die Graphen der Übung sind <b>ungerichtet</b> — Freundschaft gilt in beide Richtungen. Message-Passing-Frameworks speichern Kanten aber als <b>gerichtete</b> Paare, also wird jede ungerichtete Kante {a, b} doppelt abgelegt: a→b und b→a. Genau deshalb listet der PyG-<code style="font-family:var(--mono)">edge_index</code> in Kapitel 04 zwölf Paare für sechs Kanten. Schalte die Ansicht um:'
+  },
+  's3.panel': { en: 'Test graph · edge storage', de: 'Testgraph · Kantenspeicherung' },
+  's3.undirected': { en: 'Undirected', de: 'Ungerichtet' },
+  's3.directed': { en: 'As stored', de: 'Wie gespeichert' },
+  's3.directedpairs': { en: 'Directed pairs', de: 'Gerichtete Paare' },
+  's3.capU': { en: '6 undirected edges — the mathematical view.', de: '6 ungerichtete Kanten — die mathematische Sicht.' },
+  's3.capD': { en: '12 directed arrows — the storage view. Each edge appears once per direction, so messages can flow both ways.', de: '12 gerichtete Pfeile — die Speicher-Sicht. Jede Kante existiert je Richtung einmal, damit Nachrichten in beide Richtungen fließen können.' },
+  's4.k': { en: 'Adjacency', de: 'Adjazenz' },
+  's4.h': { en: 'Who is connected to whom', de: 'Wer mit wem verbunden ist' },
+  's4.p1': {
+    en: 'Two classic encodings of structure: the <b>adjacency matrix</b> A (A<sub>ij</sub> = 1 iff i and j are connected) and per-node <b>neighbour lists</b> N(i). For undirected graphs A is symmetric — hover any 1 and watch its mirror twin light up. Both views drive the aggregation step in the next chapter.',
+    de: 'Zwei klassische Kodierungen der Struktur: die <b>Adjazenzmatrix</b> A (A<sub>ij</sub> = 1 gdw. i und j verbunden sind) und die <b>Nachbarlisten</b> N(i) je Knoten. Bei ungerichteten Graphen ist A symmetrisch — fahr über eine 1 und sieh, wie ihr Spiegelzwilling aufleuchtet. Beide Sichten treiben den Aggregationsschritt im nächsten Kapitel.'
+  },
+  's4.adjm': { en: 'Adjacency matrix A (test graph)', de: 'Adjazenzmatrix A (Testgraph)' },
+  's4.hover': { en: 'Hover a cell ↔ the edge lights up in the graph.', de: 'Zelle überfahren ↔ die Kante leuchtet im Graphen auf.' },
+  's4.nbrlist': { en: 'Neighbour lists N(i)', de: 'Nachbarlisten N(i)' },
+  'q.title': { en: 'Self-check · Chapter 01', de: 'Selbsttest · Kapitel 01' }
+};
+Nav.init('01', PAGE_I18N);
+
+const G = GNN;
+let cur = G.TEST_GRAPH;
+let selNode = null;
+
+/* ---- main graph + inspector ---- */
+function renderInspector() {
+  const box = document.getElementById('inspector');
+  box.innerHTML = '';
+  if (selNode === null) { box.append(el('p', { class: 'note', style: 'margin:0' }, I18n.t('s1.empty'))); return; }
+  const adj = G.neighbors(cur);
+  const rows = [
+    [I18n.t('ui.node'), '#' + selNode],
+    [I18n.t('s1.feat'), cur.x[selNode].toFixed(1)],
+    [I18n.t('s1.lab'), cur.y[selNode] + ' (' + I18n.t(cur.y[selNode] ? 'ui.class1' : 'ui.class0') + ')'],
+    [I18n.t('s1.deg'), adj[selNode].length],
+    [I18n.t('s1.nbrs'), '{ ' + adj[selNode].join(', ') + ' }']
+  ];
+  const t = el('table', { class: 'mat', style: 'width:100%' });
+  rows.forEach(([k, v]) => t.append(el('tr', null, el('td', { class: 'rowlab' }, k), el('td', { style: 'text-align:left' }, String(v)))));
+  box.append(t);
+}
+function renderStats() {
+  const adj = G.neighbors(cur);
+  const stats = [
+    ['stat.nodes', cur.x.length],
+    ['stat.edges', cur.edges.length],
+    ['stat.avgdeg', (cur.edges.length * 2 / cur.x.length).toFixed(2)]
+  ];
+  const box = document.getElementById('gStats');
+  box.innerHTML = '';
+  stats.forEach(([k, v]) => box.append(el('div', { class: 'stat' }, el('span', { class: 'k' }, I18n.t(k)), el('span', { class: 'v' }, String(v)))));
+  document.getElementById('graphTitle').textContent = cur === G.TEST_GRAPH ? I18n.t('ui.testgraph') : I18n.t('ui.traingraph');
+}
+document.querySelectorAll('#graphPick button').forEach(b => b.addEventListener('click', () => {
+  document.querySelectorAll('#graphPick button').forEach(x => x.classList.remove('on'));
+  b.classList.add('on');
+  cur = b.dataset.g === 'test' ? G.TEST_GRAPH : G.TRAIN_GRAPH;
+  selNode = null;
+  rebuildMain();
+}));
+let mainViewRef = null;
+function rebuildMain() {
+  const svg = document.getElementById('mainGraph');
+  mainViewRef = GraphView(svg, cur, {
+    draggable: true,
+    nodeRing: i => Scale.cls(cur.y[i]),
+    nodeSub: i => 'x=' + cur.x[i].toFixed(1),
+    onNodeClick: i => { selNode = i; mainViewRef.select([i]); renderInspector(); }
+  });
+  renderInspector(); renderStats();
+}
+rebuildMain();
+
+/* ---- feature slider ---- */
+const fs = document.getElementById('featSlider');
+function updFeat() {
+  const v = fs.value / 100;
+  document.getElementById('featCircle').setAttribute('fill', Scale.feature(v));
+  const t = document.getElementById('featText');
+  t.textContent = v.toFixed(2);
+  t.setAttribute('fill', Scale.featureText(v));
+  document.getElementById('featVal').textContent = 'x = ' + v.toFixed(2);
+}
+fs.addEventListener('input', updFeat); updFeat();
+
+/* ---- directed toggle ---- */
+let dirMode = 'u';
+let dirView;
+function buildDir() {
+  dirView = GraphView(document.getElementById('dirGraph'), G.TEST_GRAPH, {
+    directed: dirMode === 'd',
+    nodeRing: i => Scale.cls(G.TEST_GRAPH.y[i])
+  });
+  document.getElementById('dirCaption').textContent = I18n.t(dirMode === 'u' ? 's3.capU' : 's3.capD');
+  document.getElementById('cntU').textContent = G.TEST_GRAPH.edges.length;
+  document.getElementById('cntD').textContent = G.TEST_GRAPH.edges.length * 2;
+}
+document.querySelectorAll('#dirSeg button').forEach(b => b.addEventListener('click', () => {
+  document.querySelectorAll('#dirSeg button').forEach(x => x.classList.remove('on'));
+  b.classList.add('on'); dirMode = b.dataset.d; buildDir();
+}));
+buildDir();
+
+/* ---- adjacency matrix + neighbour lists ---- */
+const adjView = GraphView(document.getElementById('adjGraph'), G.TEST_GRAPH, {
+  h: 240,
+  nodeRing: i => Scale.cls(G.TEST_GRAPH.y[i])
+});
+function buildAdj() {
+  const n = G.TEST_GRAPH.x.length;
+  const A = Array.from({ length: n }, () => new Array(n).fill(0));
+  G.TEST_GRAPH.edges.forEach(([a, b]) => { A[a][b] = 1; A[b][a] = 1; });
+  const t = document.getElementById('adjTable');
+  t.innerHTML = '';
+  const head = el('tr', null, el('th', { class: 'rowlab' }, 'A'));
+  for (let j = 0; j < n; j++) head.append(el('th', null, String(j)));
+  t.append(head);
+  for (let i = 0; i < n; i++) {
+    const tr = el('tr', null, el('td', { class: 'rowlab' }, String(i)));
+    for (let j = 0; j < n; j++) {
+      const td = el('td', { class: A[i][j] ? 'clickable' : 'dim', 'data-i': i, 'data-j': j }, String(A[i][j]));
+      if (A[i][j]) {
+        td.addEventListener('mouseenter', () => {
+          document.querySelectorAll('#adjTable td.hl').forEach(x => x.classList.remove('hl'));
+          td.classList.add('hl');
+          const mirror = t.querySelector(`td[data-i="${j}"][data-j="${i}"]`);
+          if (mirror) mirror.classList.add('hl');
+          adjView.highlightEdges([adjView.ekey(i, j)]);
+          adjView.select([i, j]);
+        });
+        td.addEventListener('mouseleave', () => {
+          document.querySelectorAll('#adjTable td.hl').forEach(x => x.classList.remove('hl'));
+          adjView.clear();
+        });
+      }
+      tr.append(td);
+    }
+    t.append(tr);
+  }
+  // neighbour lists
+  const nb = document.getElementById('nbrTable');
+  nb.innerHTML = '';
+  const adj = G.neighbors(G.TEST_GRAPH);
+  adj.forEach((list, i) => {
+    nb.append(el('tr', null,
+      el('td', { class: 'rowlab' }, 'N(' + i + ')'),
+      el('td', { style: 'text-align:left' }, '{ ' + list.join(', ') + ' }'),
+      el('td', { style: 'text-align:left;color:var(--muted)' }, 'deg ' + list.length)));
+  });
+}
+buildAdj();
+
+/* ---- quiz ---- */
+const QUESTIONS = [
+  {
+    q: { en: 'The test graph has 6 undirected edges. How many directed pairs does its edge_index contain?', de: 'Der Testgraph hat 6 ungerichtete Kanten. Wie viele gerichtete Paare enthält sein edge_index?' },
+    opts: [{ en: '6', de: '6' }, { en: '12', de: '12' }, { en: '15', de: '15' }, { en: '36', de: '36' }],
+    correct: 1,
+    expl: { en: 'Each undirected edge {a,b} is stored as a→b and b→a — so 6 × 2 = 12 pairs.', de: 'Jede ungerichtete Kante {a,b} wird als a→b und b→a gespeichert — also 6 × 2 = 12 Paare.' }
+  },
+  {
+    q: { en: 'What is the degree of node 1 in the test graph?', de: 'Welchen Grad hat Knoten 1 im Testgraphen?' },
+    opts: [{ en: '1', de: '1' }, { en: '2', de: '2' }, { en: '3', de: '3' }, { en: '4', de: '4' }],
+    correct: 2,
+    expl: { en: 'N(1) = {0, 2, 5} — three neighbours. Check it in the inspector above.', de: 'N(1) = {0, 2, 5} — drei Nachbarn. Prüf es oben im Inspektor.' }
+  },
+  {
+    q: { en: 'Node 6 of the training graph has the small feature x = 0.2 but label class 1. What does that tell you?', de: 'Knoten 6 des Trainingsgraphen hat das kleine Feature x = 0,2, aber Label Klasse 1. Was sagt dir das?' },
+    opts: [
+      { en: 'The dataset contains an error', de: 'Der Datensatz enthält einen Fehler' },
+      { en: 'The class depends on graph structure, not only on the node’s own feature', de: 'Die Klasse hängt von der Graphstruktur ab, nicht nur vom eigenen Feature' },
+      { en: 'Features are irrelevant for classification', de: 'Features sind für die Klassifikation irrelevant' }
+    ],
+    correct: 1,
+    expl: { en: 'Exactly — node 6 sits next to the high-feature nodes 4 and 5. A model that ignores structure cannot get it right; a GNN can.', de: 'Genau — Knoten 6 sitzt neben den Hoch-Feature-Knoten 4 und 5. Ein Modell ohne Strukturblick kann das nicht treffen; ein GNN schon.' }
+  },
+  {
+    q: { en: 'Why is the adjacency matrix of our graphs symmetric?', de: 'Warum ist die Adjazenzmatrix unserer Graphen symmetrisch?' },
+    opts: [
+      { en: 'Because all features are positive', de: 'Weil alle Features positiv sind' },
+      { en: 'Because the graphs are undirected', de: 'Weil die Graphen ungerichtet sind' },
+      { en: 'Because the graphs are connected', de: 'Weil die Graphen zusammenhängend sind' }
+    ],
+    correct: 1,
+    expl: { en: 'Undirected: if i–j is an edge then A[i][j] = A[j][i] = 1. Direction-less connection ⇒ mirror symmetry.', de: 'Ungerichtet: Ist i–j eine Kante, gilt A[i][j] = A[j][i] = 1. Richtungslose Verbindung ⇒ Spiegelsymmetrie.' }
+  }
+];
+Quiz.mount(document.getElementById('quiz'), QUESTIONS, I18n.t('q.title'));
+
+window.addEventListener('langchange', () => {
+  renderInspector(); renderStats(); buildDir();
+});
+</script>
+</body>
+</html>

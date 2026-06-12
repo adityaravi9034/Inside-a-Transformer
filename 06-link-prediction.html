@@ -1,0 +1,355 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>06 · Link Prediction & GNN-101 — GNN Explorer</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;700;800;900&family=IBM+Plex+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="assets/style.css">
+<link rel="icon" type="image/svg+xml" href="assets/favicon.svg">
+<style>
+.pipe{display:flex;align-items:center;flex-wrap:wrap;gap:0;margin:10px 0}
+.pbox{border:1.5px solid var(--line);padding:10px 14px;background:#fff;text-align:center;min-width:96px}
+.pbox b{display:block;font:700 12px/1.4 var(--mono)}
+.pbox span{font:500 10px/1.4 var(--mono);color:var(--muted)}
+.parr{font-size:16px;color:var(--red);font-weight:900;padding:0 8px}
+.pairtable td.edge{background:var(--blue-soft)}
+.pairtable td .pbar{display:inline-block;height:9px;background:var(--red);vertical-align:middle;margin-right:6px}
+.sigwrap{position:relative;height:60px;border:1px solid var(--line);background:linear-gradient(90deg,#E8EEFB,#fff 50%,#FCE9E4)}
+.sigcurve{position:absolute;inset:0}
+</style>
+</head>
+<body>
+<main>
+  <p class="crumb"><b>06</b><span data-i18n="crumb"></span></p>
+  <div class="pagehead">
+    <div class="bignum">06</div>
+    <h1 data-i18n="h1"></h1>
+    <p class="lead" data-i18n-html="lead"></p>
+  </div>
+
+  <!-- 1 · gnn-101 -->
+  <section class="sec first">
+    <p class="kicker"><span class="No">1</span><span data-i18n="s1.k"></span></p>
+    <div class="aufgabe">Aufgabe 1</div>
+    <h2 data-i18n="s1.h"></h2>
+    <p data-i18n-html="s1.p1"></p>
+    <div class="grid c3">
+      <div class="panel"><div class="panel-h"><span data-i18n="s1.c1t"></span></div><div class="panel-b" style="font-size:13.5px" data-i18n-html="s1.c1"></div></div>
+      <div class="panel"><div class="panel-h"><span data-i18n="s1.c2t"></span></div><div class="panel-b" style="font-size:13.5px" data-i18n-html="s1.c2"></div></div>
+      <div class="panel"><div class="panel-h"><span data-i18n="s1.c3t"></span></div><div class="panel-b" style="font-size:13.5px" data-i18n-html="s1.c3"></div></div>
+    </div>
+    <p style="margin-top:16px" data-i18n-html="s1.p2"></p>
+  </section>
+
+  <!-- 2 · pipeline -->
+  <section class="sec">
+    <p class="kicker"><span class="No">2</span><span data-i18n="s2.k"></span></p>
+    <h2 data-i18n="s2.h"></h2>
+    <p data-i18n-html="s2.p1"></p>
+    <div class="panel">
+      <div class="panel-h"><span class="dot"></span><span data-i18n="s2.panel"></span></div>
+      <div class="panel-b">
+        <div class="pipe" id="pipe"></div>
+        <div class="eq" style="margin:14px 0 0">p(u, v) = σ( h<sub>u</sub> · h<sub>v</sub> ) = σ( Σ<sub>d</sub> h<sub>u</sub>[d] · h<sub>v</sub>[d] )</div>
+        <p class="note" data-i18n="s2.note"></p>
+      </div>
+    </div>
+  </section>
+
+  <!-- 3 · interactive -->
+  <section class="sec">
+    <p class="kicker"><span class="No">3</span><span data-i18n="s3.k"></span></p>
+    <h2 data-i18n="s3.h"></h2>
+    <p data-i18n-html="s3.p1"></p>
+    <div class="grid s32">
+      <div class="panel">
+        <div class="panel-h"><span class="dot"></span><span data-i18n="s3.panel"></span>
+          <span class="right">
+            <span class="seg" id="embSrc">
+              <button class="on" data-m="cls" data-i18n="s3.srcCls"></button>
+              <button data-m="lp" data-i18n="s3.srcLp"></button>
+            </span>
+          </span>
+        </div>
+        <div class="panel-b">
+          <svg id="lpGraph" style="width:100%"></svg>
+          <p class="note" data-i18n="s3.clicktwo"></p>
+          <div id="lpTrainRow" class="btnrow" style="display:none">
+            <button class="btn red" id="lpTrainBtn" data-i18n="s3.trainbtn"></button>
+            <span class="smallcaps" id="lpTrainStat"></span>
+          </div>
+        </div>
+      </div>
+      <div class="panel">
+        <div class="panel-h"><span data-i18n="s3.result"></span></div>
+        <div class="panel-b" id="pairBox"></div>
+      </div>
+    </div>
+    <div class="panel" style="margin-top:18px">
+      <div class="panel-h"><span class="dot"></span><span data-i18n="s3.alltitle"></span>
+        <span class="right"><span class="smallcaps">AUC <b id="aucVal" style="color:var(--red)">–</b></span></span>
+      </div>
+      <div class="panel-b matwrap">
+        <table class="mat pairtable" id="pairTable" style="width:100%"></table>
+        <p class="note" id="aucNote" style="margin-bottom:0"></p>
+      </div>
+    </div>
+  </section>
+
+  <!-- 4 · screenshots explained -->
+  <section class="sec">
+    <p class="kicker"><span class="No">4</span><span data-i18n="s4.k"></span></p>
+    <h2 data-i18n="s4.h"></h2>
+    <p data-i18n-html="s4.p1"></p>
+    <div class="grid c2">
+      <div class="panel"><div class="panel-h">Screens 1–2</div><div class="panel-b" style="font-size:13.5px" data-i18n-html="s4.sc1"></div></div>
+      <div class="panel"><div class="panel-h">Screens 3–5</div><div class="panel-b" style="font-size:13.5px" data-i18n-html="s4.sc2"></div></div>
+    </div>
+  </section>
+
+  <!-- quiz -->
+  <section class="sec">
+    <p class="kicker"><span class="No">5</span><span data-i18n="ui.quiz"></span></p>
+    <div id="quiz"></div>
+  </section>
+</main>
+
+<script src="assets/gnn-core.js"></script>
+<script src="assets/app.js"></script>
+<script>
+const PAGE_I18N = {
+  'crumb': { en: 'Chapter 06 · Link Prediction & GNN-101', de: 'Kapitel 06 · Link Prediction & GNN-101' },
+  'h1': { en: 'Will these two connect?', de: 'Werden die zwei sich verbinden?' },
+  'lead': {
+    en: 'Aufgabe 1 sends you to <b>GNN-101</b>, a browser tool, to explore “GraphSAGE link prediction”. Here is what that example actually computes — and a hands-on version on our own graph.',
+    de: 'Aufgabe 1 schickt dich zu <b>GNN-101</b>, einem Browser-Tool, um „GraphSAGE Link Prediction“ zu erkunden. Hier ist, was dieses Beispiel wirklich rechnet — plus eine Mitmach-Version auf unserem eigenen Graphen.'
+  },
+  's1.k': { en: 'The tool', de: 'Das Tool' },
+  's1.h': { en: 'GNN-101 in one minute', de: 'GNN-101 in einer Minute' },
+  's1.p1': {
+    en: '<a href="https://visual-intelligence-umn.github.io/GNN-101/" target="_blank" rel="noopener" style="font-weight:700">GNN-101 ↗</a> (Lu et al., arXiv 2411.17849) is an open-source visual explainer that runs pre-trained GNNs <i>in the browser</i> and animates every matrix multiplication. Three things to know:',
+    de: '<a href="https://visual-intelligence-umn.github.io/GNN-101/" target="_blank" rel="noopener" style="font-weight:700">GNN-101 ↗</a> (Lu et al., arXiv 2411.17849) ist ein quelloffener visueller Erklärer, der vortrainierte GNNs <i>im Browser</i> ausführt und jede Matrixmultiplikation animiert. Drei Dinge muss man wissen:'
+  },
+  's1.c1t': { en: 'Models', de: 'Modelle' },
+  's1.c1': { en: 'GCN, GAT and <b>GraphSAGE</b> — switchable. Its SAGE formula pools the node <i>together with</i> its neighbours: σ(W·mean(x_j) + b).', de: 'GCN, GAT und <b>GraphSAGE</b> — umschaltbar. Seine SAGE-Formel poolt den Knoten <i>zusammen mit</i> den Nachbarn: σ(W·mean(x_j) + b).' },
+  's1.c2t': { en: 'Tasks', de: 'Aufgaben' },
+  's1.c2': { en: 'Graph-level (molecules), node-level (karate club) and <b>edge-level: link prediction</b> on a Twitch friendship network — 77,774 edges, 60,052 used for training.', de: 'Graph-Ebene (Moleküle), Knoten-Ebene (Karate Club) und <b>Kanten-Ebene: Link Prediction</b> auf einem Twitch-Freundschaftsnetz — 77.774 Kanten, 60.052 davon fürs Training.' },
+  's1.c3t': { en: 'Views', de: 'Ansichten' },
+  's1.c3': { en: 'A <b>node-link view</b> (intuitive picture) and a <b>matrix view</b> (all features at once) — plus click-to-expand matmul animations with the real numbers.', de: 'Eine <b>Node-Link-Ansicht</b> (intuitives Bild) und eine <b>Matrix-Ansicht</b> (alle Features auf einmal) — plus aufklappbare Matmul-Animationen mit den echten Zahlen.' },
+  's1.p2': {
+    en: 'Important for the Übung: GNN-101’s SAGEConv has <b>no separate self-weights</b> and uses dropout — two of the explicit differences to our mini example (Chapter 02).',
+    de: 'Wichtig für die Übung: GNN-101s SAGEConv hat <b>keine separaten Self-Gewichte</b> und nutzt Dropout — zwei der expliziten Unterschiede zu unserem Mini-Beispiel (Kapitel 02).'
+  },
+  's2.k': { en: 'The pipeline', de: 'Die Pipeline' },
+  's2.h': { en: 'Embeddings in, probability out', de: 'Embeddings rein, Wahrscheinlichkeit raus' },
+  's2.p1': {
+    en: 'Link prediction reuses everything you already know: two SAGE layers produce an embedding h per node. For a candidate pair (u, v) the decoder is shockingly simple — the <b>dot product</b> of the two embeddings, squashed by a <b>sigmoid</b> into a probability. Aligned vectors ⇒ large dot ⇒ “friends”.',
+    de: 'Link Prediction recycelt alles, was du schon kennst: Zwei SAGE-Layer erzeugen ein Embedding h pro Knoten. Für ein Kandidatenpaar (u, v) ist der Decoder verblüffend simpel — das <b>Skalarprodukt</b> der beiden Embeddings, durch ein <b>Sigmoid</b> in eine Wahrscheinlichkeit gestaucht. Ausgerichtete Vektoren ⇒ großes Produkt ⇒ „befreundet“.'
+  },
+  's2.panel': { en: 'GraphSAGE link prediction (as in GNN-101)', de: 'GraphSAGE Link Prediction (wie in GNN-101)' },
+  's2.note': { en: 'In GNN-101 the embeddings have 64 dimensions; in our mini model just 2 — same recipe, smaller pot.', de: 'In GNN-101 haben die Embeddings 64 Dimensionen; in unserem Mini-Modell nur 2 — gleiches Rezept, kleinerer Topf.' },
+  'pipe.in': { en: 'input graph', de: 'Input-Graph' },
+  'pipe.emb': { en: 'embeddings', de: 'Embeddings' },
+  'pipe.dot': { en: 'dot product', de: 'Skalarprodukt' },
+  'pipe.sig': { en: 'sigmoid', de: 'Sigmoid' },
+  'pipe.out': { en: 'p(link)', de: 'p(Kante)' },
+  's3.k': { en: 'Try it', de: 'Ausprobieren' },
+  's3.h': { en: 'Predict links on the test graph', de: 'Kanten im Testgraphen vorhersagen' },
+  's3.p1': {
+    en: 'Click two nodes. With the <b>classification embeddings</b> (Chapter 03 weights) the scores barely separate edges from non-edges — those embeddings were never asked to encode adjacency! Then switch to <b>link-prediction training</b>: same architecture, but trained with the dot-product objective (BCE on edges vs. non-edges). Watch the table sort itself.',
+    de: 'Klick zwei Knoten an. Mit den <b>Klassifikations-Embeddings</b> (Gewichte aus Kapitel 03) trennen die Scores Kanten kaum von Nicht-Kanten — diese Embeddings sollten Adjazenz nie kodieren! Schalte dann auf <b>Link-Prediction-Training</b> um: gleiche Architektur, aber mit dem Skalarprodukt-Ziel trainiert (BCE auf Kanten vs. Nicht-Kanten). Sieh zu, wie sich die Tabelle sortiert.'
+  },
+  's3.panel': { en: 'Pick a pair', de: 'Wähl ein Paar' },
+  's3.srcCls': { en: 'classification emb.', de: 'Klassifikations-Emb.' },
+  's3.srcLp': { en: 'link-pred. emb.', de: 'Link-Pred.-Emb.' },
+  's3.clicktwo': { en: 'Click two different nodes — the panel shows the full computation.', de: 'Klick zwei verschiedene Knoten — das Panel zeigt die ganze Rechnung.' },
+  's3.trainbtn': { en: 'Train link predictor (600 epochs)', de: 'Link-Predictor trainieren (600 Epochen)' },
+  's3.trained': { en: 'trained · BCE loss', de: 'trainiert · BCE-Loss' },
+  's3.result': { en: 'Pair score', de: 'Paar-Score' },
+  's3.pickhint': { en: 'No pair selected yet.', de: 'Noch kein Paar gewählt.' },
+  's3.alltitle': { en: 'All 15 pairs, ranked', de: 'Alle 15 Paare, sortiert' },
+  's3.isedge': { en: 'edge', de: 'Kante' },
+  's3.noedge': { en: 'no edge', de: 'keine Kante' },
+  's3.aucCls': { en: 'AUC ≈ 0.5–0.6: barely better than coin flips — classification embeddings don’t encode adjacency.', de: 'AUC ≈ 0,5–0,6: kaum besser als Münzwurf — Klassifikations-Embeddings kodieren keine Adjazenz.' },
+  's3.aucLp': { en: 'AUC ≈ 0.96: edges now rank above non-edges almost perfectly. (2-d embeddings can’t do better — GNN-101 has 64 dims to play with.)', de: 'AUC ≈ 0,96: Kanten ranken jetzt fast perfekt über Nicht-Kanten. (Mehr geht mit 2-d-Embeddings kaum — GNN-101 spielt mit 64 Dimensionen.)' },
+  's4.k': { en: 'The PDF screenshots', de: 'Die PDF-Screenshots' },
+  's4.h': { en: 'What you saw on slides 3–7', de: 'Was auf Folien 3–7 zu sehen war' },
+  's4.p1': {
+    en: 'The sheet asks you to <i>explain the screenshots</i>. Decode them like this:',
+    de: 'Der Zettel verlangt, <i>die Screenshots zu erklären</i>. So entschlüsselst du sie:'
+  },
+  's4.sc1': {
+    en: '<b>Pipeline view.</b> Four tilted planes: the <b>input</b> Twitch graph, then the graph after <b>SAGEConv1</b> and <b>SAGEConv2</b> (each node now carries a 64-d colour-striped vector), then the <b>prediction result</b>. The dropdown “predict whether there is a link from node 194 to node 590” chooses the pair; connecting lines trace those two nodes through every layer.',
+    de: '<b>Pipeline-Ansicht.</b> Vier gekippte Ebenen: der <b>Input</b>-Twitch-Graph, dann der Graph nach <b>SAGEConv1</b> und <b>SAGEConv2</b> (jeder Knoten trägt jetzt einen 64-d-Farbstreifen-Vektor), dann das <b>Prediction Result</b>. Das Dropdown „predict whether there is a link from node 194 to node 590“ wählt das Paar; Verbindungslinien verfolgen die zwei Knoten durch jede Schicht.'
+  },
+  's4.sc2': {
+    en: '<b>Zoom views.</b> Clicking a node expands the <b>mean aggregator</b>: x′ = σ(W·mean(x_j) + b) with a 128×64 weight matrix, bias vector and the matmul animated stripe by stripe. The final screen shows the decoder: <b>dot(h₁₉₄, h₅₉₀) → sigmoid → ≈ True</b> — exactly the pipeline you just used above.',
+    de: '<b>Zoom-Ansichten.</b> Ein Klick auf einen Knoten klappt den <b>Mean-Aggregator</b> auf: x′ = σ(W·mean(x_j) + b) mit 128×64-Gewichtsmatrix, Bias-Vektor und Streifen für Streifen animierter Matmul. Der letzte Screen zeigt den Decoder: <b>dot(h₁₉₄, h₅₉₀) → Sigmoid → ≈ True</b> — exakt die Pipeline von eben.'
+  },
+  'q.title': { en: 'Self-check · Chapter 06', de: 'Selbsttest · Kapitel 06' }
+};
+Nav.init('06', PAGE_I18N);
+
+const G = GNN, TG = G.TEST_GRAPH;
+let mode = 'cls';
+let lpParams = null; // trained on demand
+let sel = [];
+
+/* pipeline */
+function buildPipe() {
+  const pipe = document.getElementById('pipe');
+  pipe.innerHTML = '';
+  const steps = [
+    ['pipe.in', 'x · edge_index'],
+    ['SAGEConv1', '→ tanh'],
+    ['SAGEConv2', '→ tanh'],
+    ['pipe.emb', 'h ∈ ℝ²  (GNN-101: ℝ⁶⁴)'],
+    ['pipe.dot', 'h_u · h_v'],
+    ['pipe.sig', 'σ(z) = 1/(1+e⁻ᶻ)'],
+    ['pipe.out', '0 … 1']
+  ];
+  steps.forEach(([t, s], i) => {
+    if (i) pipe.append(el('span', { class: 'parr' }, '→'));
+    pipe.append(el('div', { class: 'pbox' }, el('b', null, t.startsWith('pipe.') ? I18n.t(t) : t), el('span', null, s)));
+  });
+}
+buildPipe();
+
+/* graph + pair picking */
+function curParams() { return mode === 'lp' && lpParams ? lpParams : G.PDF_PARAMS; }
+let lpView;
+function buildLpGraph() {
+  lpView = GraphView(document.getElementById('lpGraph'), TG, {
+    h: 270,
+    nodeRing: i => sel.includes(i) ? '#E63312' : null,
+    nodeSub: i => {
+      const F = G.forward(TG, curParams());
+      return 'h=[' + F.h2[i].map(v => v.toFixed(2)).join(',') + ']';
+    },
+    onNodeClick: i => {
+      if (sel.includes(i)) sel = sel.filter(x => x !== i);
+      else { sel.push(i); if (sel.length > 2) sel.shift(); }
+      buildLpGraph(); renderPair(); renderTable();
+    }
+  });
+  lpView.select(sel);
+  document.getElementById('lpTrainRow').style.display = mode === 'lp' ? 'flex' : 'none';
+}
+function renderPair() {
+  const box = document.getElementById('pairBox');
+  box.innerHTML = '';
+  if (sel.length < 2) { box.append(el('p', { class: 'note', style: 'margin:0' }, I18n.t('s3.pickhint'))); return; }
+  const [u, v] = [...sel].sort((a, b) => a - b);
+  const F = G.forward(TG, curParams());
+  const dot = F.h2[u][0] * F.h2[v][0] + F.h2[u][1] * F.h2[v][1];
+  const p = G.sigmoid(dot);
+  const isE = TG.edges.some(([a, b]) => (a === u && b === v) || (a === v && b === u));
+  box.append(el('p', { class: 'smallcaps', style: 'margin:0 0 8px' }, `${I18n.t('ui.node')} ${u} ↔ ${I18n.t('ui.node')} ${v} · ${isE ? I18n.t('s3.isedge') + ' ✓' : I18n.t('s3.noedge')}`));
+  const fdiv = el('div', { class: 'formula' });
+  fdiv.innerHTML =
+    `h<sub>${u}</sub> = [${F.h2[u].map(x => G.fmt(x)).join(', ')}]<br>` +
+    `h<sub>${v}</sub> = [${F.h2[v].map(x => G.fmt(x)).join(', ')}]<br>` +
+    `dot = ${G.fmt(F.h2[u][0])}·${G.fmt(F.h2[v][0])} + ${G.fmt(F.h2[u][1])}·${G.fmt(F.h2[v][1])} = <span class="fr">${G.fmt(dot)}</span><br>` +
+    `p = σ(${G.fmt(dot)}) = <span class="fr">${G.fmt(p)}</span>`;
+  box.append(fdiv);
+  const g = el('div', { class: 'gauge', style: 'margin-top:12px' },
+    el('div', { class: 'fill', style: 'width:' + (p * 100) + '%' }),
+    el('div', { class: 'mark', style: 'left:50%' }));
+  box.append(g);
+  box.append(el('p', { class: 'note', style: 'margin:6px 0 0' }, `p(link) = ${(p * 100).toFixed(1)} %`));
+}
+function renderTable() {
+  const scores = G.linkScores(TG, curParams()).sort((a, b) => b.p - a.p);
+  const t = document.getElementById('pairTable');
+  t.innerHTML = '';
+  t.append(el('tr', null,
+    el('th', { class: 'rowlab' }, '#'),
+    el('th', null, 'pair'),
+    el('th', null, 'dot'),
+    el('th', null, 'σ(dot)'),
+    el('th', null, ''),
+    el('th', { style: 'text-align:left' }, I18n.lang === 'de' ? 'Wahrheit' : 'truth')));
+  scores.forEach((s, idx) => {
+    const tr = el('tr', null,
+      el('td', { class: 'rowlab' }, String(idx + 1)),
+      el('td', { style: 'cursor:pointer', onclick: () => { sel = [s.u, s.v]; buildLpGraph(); renderPair(); renderTable(); } }, `${s.u} – ${s.v}`),
+      el('td', null, G.fmt(s.dot, 3)),
+      el('td', null, G.fmt(s.p, 3)),
+      el('td', { style: 'text-align:left;min-width:90px' }, el('span', { class: 'pbar', style: 'width:' + Math.round(s.p * 70) + 'px' })),
+      el('td', { class: s.isEdge ? 'edge' : '', style: 'text-align:left' }, s.isEdge ? I18n.t('s3.isedge') + ' ✓' : I18n.t('s3.noedge')));
+    t.append(tr);
+  });
+  // AUC
+  const e = scores.filter(x => x.isEdge).map(x => x.p), ne = scores.filter(x => !x.isEdge).map(x => x.p);
+  let win = 0; e.forEach(a => ne.forEach(b => { if (a > b) win++; else if (a === b) win += .5; }));
+  const auc = win / (e.length * ne.length);
+  document.getElementById('aucVal').textContent = auc.toFixed(3);
+  document.getElementById('aucNote').textContent = I18n.t(mode === 'lp' && lpParams ? 's3.aucLp' : 's3.aucCls');
+}
+document.querySelectorAll('#embSrc button').forEach(b => b.addEventListener('click', () => {
+  document.querySelectorAll('#embSrc button').forEach(x => x.classList.remove('on'));
+  b.classList.add('on'); mode = b.dataset.m;
+  buildLpGraph(); renderPair(); renderTable();
+}));
+document.getElementById('lpTrainBtn').addEventListener('click', () => {
+  const stat = document.getElementById('lpTrainStat');
+  const lt = G.makeLinkTrainer({ seed: 7, lr: 0.05 });
+  let ep = 0;
+  const iv = setInterval(() => {
+    lt.step(60); ep += 60;
+    stat.textContent = `epoch ${ep} · loss ${lt.loss().toFixed(3)}`;
+    lpParams = G.cloneParams(lt.params);
+    buildLpGraph(); renderPair(); renderTable();
+    if (ep >= 600) { clearInterval(iv); stat.textContent += ' · ' + I18n.t('s3.trained'); }
+  }, 60);
+});
+buildLpGraph(); renderPair(); renderTable();
+
+/* quiz */
+const QUESTIONS = [
+  {
+    q: { en: 'In GNN-101’s GraphSAGE link prediction, how is the probability of a link computed from the two embeddings?', de: 'Wie berechnet GNN-101s GraphSAGE Link Prediction die Wahrscheinlichkeit einer Kante aus den zwei Embeddings?' },
+    opts: [
+      { en: 'Euclidean distance, then softmax', de: 'Euklidischer Abstand, dann Softmax' },
+      { en: 'Dot product, then sigmoid', de: 'Skalarprodukt, dann Sigmoid' },
+      { en: 'Concatenation, then a deep MLP', de: 'Konkatenation, dann ein tiefes MLP' }
+    ],
+    correct: 1,
+    expl: { en: 'p(u,v) = σ(h_u · h_v). Aligned embeddings ⇒ large dot product ⇒ probability near 1 ⇒ “True”.', de: 'p(u,v) = σ(h_u · h_v). Ausgerichtete Embeddings ⇒ großes Skalarprodukt ⇒ Wahrscheinlichkeit nahe 1 ⇒ „True“.' }
+  },
+  {
+    q: { en: 'Why do our classification embeddings score poorly at link prediction (AUC ≈ 0.5)?', de: 'Warum schneiden unsere Klassifikations-Embeddings bei Link Prediction schlecht ab (AUC ≈ 0,5)?' },
+    opts: [
+      { en: 'The graph is too small for any prediction', de: 'Der Graph ist für jede Vorhersage zu klein' },
+      { en: 'They were trained to separate classes, not to make neighbours’ vectors similar', de: 'Sie wurden trainiert, Klassen zu trennen, nicht Nachbar-Vektoren ähnlich zu machen' },
+      { en: 'The sigmoid is the wrong activation', de: 'Das Sigmoid ist die falsche Aktivierung' }
+    ],
+    correct: 1,
+    expl: { en: 'The training objective shapes the geometry. Classification pulls classes apart; link prediction pulls connected nodes together. Same architecture, different worlds.', de: 'Das Trainingsziel formt die Geometrie. Klassifikation zieht Klassen auseinander; Link Prediction zieht verbundene Knoten zusammen. Gleiche Architektur, andere Welten.' }
+  },
+  {
+    q: { en: 'Which dataset does GNN-101 use for the link-prediction example?', de: 'Welchen Datensatz nutzt GNN-101 für das Link-Prediction-Beispiel?' },
+    opts: [
+      { en: 'A Twitch friendship network', de: 'Ein Twitch-Freundschaftsnetz' },
+      { en: 'MUTAG molecules', de: 'MUTAG-Moleküle' },
+      { en: 'Zachary’s karate club', de: 'Zacharys Karate Club' }
+    ],
+    correct: 0,
+    expl: { en: 'Twitch users as nodes, mutual-follower friendships as edges; the model predicts whether two users are friends. (Molecules → graph task, karate club → node task.)', de: 'Twitch-Nutzer als Knoten, gegenseitige Follower-Freundschaften als Kanten; das Modell sagt vorher, ob zwei Nutzer befreundet sind. (Moleküle → Graph-Task, Karate Club → Knoten-Task.)' }
+  },
+  {
+    q: { en: 'The sigmoid maps the dot product to (0, 1). σ(0) = ?', de: 'Das Sigmoid bildet das Skalarprodukt auf (0, 1) ab. σ(0) = ?' },
+    opts: [{ en: '0', de: '0' }, { en: '0.5', de: '0,5' }, { en: '1', de: '1' }],
+    correct: 1,
+    expl: { en: 'σ(0) = 1/(1+e⁰) = 0.5 — orthogonal embeddings sit exactly on the “maybe” line.', de: 'σ(0) = 1/(1+e⁰) = 0,5 — orthogonale Embeddings liegen genau auf der „Vielleicht“-Linie.' }
+  }
+];
+Quiz.mount(document.getElementById('quiz'), QUESTIONS, I18n.t('q.title'));
+
+window.addEventListener('langchange', () => { buildPipe(); buildLpGraph(); renderPair(); renderTable(); });
+</script>
+</body>
+</html>

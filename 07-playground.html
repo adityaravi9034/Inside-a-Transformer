@@ -1,0 +1,404 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>07 · Playground — GNN Explorer</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;700;800;900&family=IBM+Plex+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="assets/style.css">
+<link rel="icon" type="image/svg+xml" href="assets/favicon.svg">
+<style>
+.modebar .btn.on{background:var(--ink);color:#fff;border-color:var(--ink)}
+#sbGraph{background:
+  linear-gradient(var(--hair) 1px, transparent 1px),
+  linear-gradient(90deg, var(--hair) 1px, transparent 1px);
+  background-size:28px 28px;border:1px dashed var(--hair)}
+.varbarwrap{height:120px;display:flex;align-items:flex-end;gap:4px}
+.varbarwrap i{flex:1;background:var(--red);border:1px solid var(--red);min-height:1px}
+.varbarwrap i.past{background:#e8c2ba;border-color:#e8c2ba}
+</style>
+</head>
+<body>
+<main>
+  <p class="crumb"><b>07</b><span data-i18n="crumb"></span></p>
+  <div class="pagehead">
+    <div class="bignum">07</div>
+    <h1 data-i18n="h1"></h1>
+    <p class="lead" data-i18n-html="lead"></p>
+  </div>
+
+  <!-- 1 · sandbox -->
+  <section class="sec first">
+    <p class="kicker"><span class="No">1</span><span data-i18n="s1.k"></span></p>
+    <h2 data-i18n="s1.h"></h2>
+    <p data-i18n-html="s1.p1"></p>
+    <div class="panel">
+      <div class="panel-h"><span class="dot"></span><span data-i18n="s1.panel"></span>
+        <span class="right">
+          <button class="btn ghost" id="sbLoadTest" data-i18n="s1.loadtest"></button>
+          <button class="btn ghost" id="sbLoadTrain" data-i18n="s1.loadtrain"></button>
+          <button class="btn ghost" id="sbClear" data-i18n="s1.clear"></button>
+        </span>
+      </div>
+      <div class="panel-b">
+        <div class="btnrow modebar" id="sbModes">
+          <button class="btn on" data-m="move" data-i18n="s1.m.move"></button>
+          <button class="btn" data-m="edge" data-i18n="s1.m.edge"></button>
+          <button class="btn" data-m="add" data-i18n="s1.m.add"></button>
+          <button class="btn" data-m="del" data-i18n="s1.m.del"></button>
+          <span style="flex:1"></span>
+          <label class="ctl"><span data-i18n="s1.selfeat"></span>
+            <input type="range" id="sbFeat" min="0" max="100" value="50" disabled>
+            <span class="readout" id="sbFeatVal">–</span>
+          </label>
+        </div>
+        <div class="grid s32" style="margin-top:12px">
+          <div>
+            <svg id="sbGraph" style="width:100%"></svg>
+            <p class="note" id="sbHint" style="margin:8px 0 0"></p>
+          </div>
+          <div>
+            <div class="btnrow" style="margin-bottom:10px">
+              <label class="ctl"><span data-i18n="s1.layers"></span>
+                <span class="seg" id="sbLayers">
+                  <button data-l="1">1</button>
+                  <button class="on" data-l="2">2</button>
+                  <button data-l="3">3</button>
+                  <button data-l="4">4</button>
+                </span>
+              </label>
+              <label class="ctl">aggr
+                <span class="seg" id="sbAgg">
+                  <button class="on" data-a="mean">mean</button>
+                  <button data-a="sum">sum</button>
+                  <button data-a="max">max</button>
+                </span>
+              </label>
+            </div>
+            <div class="btnrow" style="margin-bottom:10px">
+              <label class="ctl"><span data-i18n="s1.weights"></span>
+                <span class="seg" id="sbW">
+                  <button class="on" data-w="trained" data-i18n="s1.w.trained"></button>
+                  <button data-w="random" data-i18n="s1.w.random"></button>
+                </span>
+              </label>
+              <button class="btn ghost" id="sbReroll" data-i18n="s1.reroll"></button>
+            </div>
+            <div class="statline">
+              <div class="stat"><span class="k" data-i18n="stat.nodes"></span><span class="v" id="sbN">0</span></div>
+              <div class="stat"><span class="k" data-i18n="stat.edges"></span><span class="v" id="sbE">0</span></div>
+              <div class="stat"><span class="k" data-i18n="s1.mode"></span><span class="v" id="sbModeLab" style="font-size:13px">–</span></div>
+            </div>
+            <div id="sbWarn"></div>
+            <svg id="sbScatter" style="width:100%;margin-top:10px"></svg>
+            <p class="note" id="sbScNote"></p>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 2 · over-smoothing -->
+  <section class="sec">
+    <p class="kicker"><span class="No">2</span><span data-i18n="s2.k"></span></p>
+    <h2 data-i18n="s2.h"></h2>
+    <p data-i18n-html="s2.p1"></p>
+    <div class="panel">
+      <div class="panel-h"><span class="dot"></span><span data-i18n="s2.panel"></span>
+        <span class="right">
+          <label class="ctl">k =
+            <input type="range" id="osK" min="0" max="12" value="0" style="width:130px">
+            <span class="readout" id="osKval">0</span>
+          </label>
+          <button class="btn red" id="osPlay" data-i18n="ui.play"></button>
+        </span>
+      </div>
+      <div class="panel-b">
+        <div class="grid s32">
+          <div>
+            <svg id="osGraph" style="width:100%"></svg>
+            <div class="scalebar" style="margin-top:8px"><span>0.0</span><span class="bar"></span><span>1.0</span></div>
+          </div>
+          <div>
+            <p class="smallcaps" style="margin:0 0 6px"><span data-i18n="s2.var"></span></p>
+            <div class="varbarwrap" id="osVar"></div>
+            <div class="statline" style="margin-top:10px">
+              <div class="stat"><span class="k">Var(h⁰)</span><span class="v" id="osV0">–</span></div>
+              <div class="stat"><span class="k">Var(hᵏ)</span><span class="v red" id="osVk">–</span></div>
+            </div>
+            <p class="note" id="osNote" style="margin-top:10px"></p>
+          </div>
+        </div>
+      </div>
+    </div>
+    <p style="margin-top:16px" data-i18n-html="s2.p2"></p>
+  </section>
+
+  <!-- quiz -->
+  <section class="sec">
+    <p class="kicker"><span class="No">3</span><span data-i18n="ui.quiz"></span></p>
+    <div id="quiz"></div>
+  </section>
+</main>
+
+<script src="assets/gnn-core.js"></script>
+<script src="assets/app.js"></script>
+<script>
+const PAGE_I18N = {
+  'crumb': { en: 'Chapter 07 · Playground', de: 'Kapitel 07 · Spielwiese' },
+  'h1': { en: 'Break things, learn things', de: 'Kaputt machen, dabei lernen' },
+  'lead': {
+    en: 'No tasks here — just a sandbox. Build any graph, swap aggregators, stack layers, and meet the most famous failure mode of deep GNNs: <b>over-smoothing</b>.',
+    de: 'Hier gibt es keine Aufgaben — nur Sandkasten. Bau beliebige Graphen, tausche Aggregatoren, staple Layer und triff den berühmtesten Fehler-Modus tiefer GNNs: <b>Over-Smoothing</b>.'
+  },
+  's1.k': { en: 'Graph sandbox', de: 'Graph-Sandkasten' },
+  's1.h': { en: 'Your graph, your rules', de: 'Dein Graph, deine Regeln' },
+  's1.p1': {
+    en: 'Four tools: <b>move</b> (drag nodes), <b>edge</b> (click two nodes to connect/disconnect), <b>add</b> (click empty canvas), <b>delete</b> (click a node). Select a node in move mode to set its feature. The model runs after every change — with the trained 2-layer weights, you get live class predictions (rings); with random weights or other depths you see raw embeddings.',
+    de: 'Vier Werkzeuge: <b>Bewegen</b> (Knoten ziehen), <b>Kante</b> (zwei Knoten anklicken zum Verbinden/Trennen), <b>Hinzufügen</b> (leere Fläche anklicken), <b>Löschen</b> (Knoten anklicken). Wähle im Bewegen-Modus einen Knoten, um sein Feature zu setzen. Das Modell läuft nach jeder Änderung — mit den trainierten 2-Layer-Gewichten siehst du live Klassen-Vorhersagen (Ringe), mit Zufallsgewichten oder anderer Tiefe rohe Embeddings.'
+  },
+  's1.panel': { en: 'Editor', de: 'Editor' },
+  's1.loadtest': { en: 'Load test graph', de: 'Testgraph laden' },
+  's1.loadtrain': { en: 'Load training graph', de: 'Trainingsgraph laden' },
+  's1.clear': { en: 'Empty', de: 'Leeren' },
+  's1.m.move': { en: '✥ Move/Select', de: '✥ Bewegen/Wählen' },
+  's1.m.edge': { en: '⌁ Edge', de: '⌁ Kante' },
+  's1.m.add': { en: '+ Add node', de: '+ Knoten' },
+  's1.m.del': { en: '× Delete', de: '× Löschen' },
+  's1.selfeat': { en: 'Feature of selected', de: 'Feature der Auswahl' },
+  's1.layers': { en: 'Layers', de: 'Layer' },
+  's1.weights': { en: 'Weights', de: 'Gewichte' },
+  's1.w.trained': { en: 'trained', de: 'trainiert' },
+  's1.w.random': { en: 'random', de: 'zufällig' },
+  's1.reroll': { en: '↻ new random', de: '↻ neu würfeln' },
+  's1.mode': { en: 'Output', de: 'Ausgabe' },
+  's1.mode.pred': { en: 'predictions', de: 'Vorhersagen' },
+  's1.mode.emb': { en: 'embeddings', de: 'Embeddings' },
+  's1.hint.move': { en: 'Drag nodes; click one to select it and edit its feature.', de: 'Knoten ziehen; einen anklicken, um ihn zu wählen und sein Feature zu ändern.' },
+  's1.hint.edge': { en: 'Click node A, then node B — existing edges are removed, missing ones created.', de: 'Knoten A anklicken, dann Knoten B — vorhandene Kanten werden entfernt, fehlende erstellt.' },
+  's1.hint.add': { en: 'Click anywhere on the canvas to drop a node (feature 0.5).', de: 'Irgendwo auf die Fläche klicken, um einen Knoten abzulegen (Feature 0,5).' },
+  's1.hint.del': { en: 'Click a node to delete it together with its edges.', de: 'Knoten anklicken, um ihn samt Kanten zu löschen.' },
+  's1.warn.sum': { en: '⚠ sum + high degree: pre-activations explode and tanh saturates to ±1 — exactly why mean is the safer default.', de: '⚠ sum + hoher Grad: Prä-Aktivierungen explodieren und tanh sättigt auf ±1 — genau deshalb ist mean der sicherere Standard.' },
+  's1.scnote.pred': { en: 'Embedding h2b per node, decision boundary dashed. Rings in the graph = predicted class.', de: 'Embedding h2b pro Knoten, Decision Boundary gestrichelt. Ringe im Graphen = vorhergesagte Klasse.' },
+  's1.scnote.emb': { en: 'Final-layer embedding (dims 0–1). No classifier here — just geometry.', de: 'Embedding des letzten Layers (Dim 0–1). Kein Classifier — nur Geometrie.' },
+  's2.k': { en: 'Over-smoothing', de: 'Over-Smoothing' },
+  's2.h': { en: 'Why not just stack 20 layers?', de: 'Warum nicht einfach 20 Layer stapeln?' },
+  's2.p1': {
+    en: 'Each round of aggregation is an averaging step. Repeat it often enough on a connected graph and <b>every node converges to the same value</b> — features wash out, classes become indistinguishable. This is over-smoothing (Li et al. 2018). Watch it happen: k applications of h ← mean over {i} ∪ N(i).',
+    de: 'Jede Aggregationsrunde ist ein Mittelungs-Schritt. Wiederhol das oft genug auf einem zusammenhängenden Graphen und <b>jeder Knoten konvergiert zum selben Wert</b> — Features verwaschen, Klassen werden ununterscheidbar. Das ist Over-Smoothing (Li et al. 2018). Sieh zu: k Anwendungen von h ← mean über {i} ∪ N(i).'
+  },
+  's2.panel': { en: 'Diffusion on the test graph', de: 'Diffusion auf dem Testgraphen' },
+  's2.var': { en: 'Variance of node values per step', de: 'Varianz der Knotenwerte pro Schritt' },
+  's2.note': { en: 'k = {k}: variance {v} — {pct}% of the original contrast left.', de: 'k = {k}: Varianz {v} — noch {pct}% des ursprünglichen Kontrasts.' },
+  's2.p2': {
+    en: 'That is one big reason real GNNs stay shallow (2–4 layers — ours has 2!) or add tricks: <b>residual/skip connections</b>, <b>separate self-weights</b> (our W_self keeps a node’s own signal alive), normalization, or sampling as in full GraphSAGE. Depth in GNNs is structure-depth, not feature-depth.',
+    de: 'Das ist ein Hauptgrund, warum echte GNNs flach bleiben (2–4 Layer — unseres hat 2!) oder Tricks einbauen: <b>Residual-/Skip-Verbindungen</b>, <b>separate Self-Gewichte</b> (unser W_self hält das eigene Signal am Leben), Normalisierung oder Sampling wie im vollen GraphSAGE. Tiefe ist bei GNNs Struktur-Tiefe, nicht Feature-Tiefe.'
+  },
+  'q.title': { en: 'Self-check · Chapter 07', de: 'Selbsttest · Kapitel 07' },
+  'stat.nodes': { en: 'Nodes', de: 'Knoten' },
+  'stat.edges': { en: 'Edges', de: 'Kanten' }
+};
+Nav.init('07', PAGE_I18N);
+
+const G = GNN;
+
+/* ---------------- sandbox ---------------- */
+let SB = cloneGraph(G.TEST_GRAPH);
+let sbMode = 'move', sbSel = null, edgeFirst = null;
+let sbLayers = 2, sbAgg = 'mean', sbWeights = 'trained', sbSeed = 99;
+let sbView = null;
+const sbScatter = ScatterPlot(document.getElementById('sbScatter'), { w: 420, h: 260, auto: true, axisLabels: false });
+
+function cloneGraph(g) {
+  return { x: g.x.slice(), edges: g.edges.map(e => e.slice()), y: (g.y || []).slice(), pos: g.pos.map(p => p.slice()) };
+}
+function sbCompute() {
+  const n = SB.x.length;
+  if (!n) return null;
+  if (sbLayers === 2 && sbWeights === 'trained' && sbAgg === 'mean') {
+    const F = G.forward(SB, G.PDF_PARAMS);
+    return { kind: 'pred', F, emb: F.h2, pred: F.pred };
+  }
+  const rnd = G.rng(sbSeed);
+  const layers = [];
+  for (let l = 0; l < sbLayers; l++) layers.push(G.randomLayer(l === 0 ? 1 : 2, 2, rnd));
+  if (sbWeights === 'trained' && sbLayers === 2) {
+    layers[0] = { Ws: G.PDF_PARAMS.W1s, Wn: G.PDF_PARAMS.W1n, b: G.PDF_PARAMS.b1 };
+    layers[1] = { Ws: G.PDF_PARAMS.W2s, Wn: G.PDF_PARAMS.W2n, b: G.PDF_PARAMS.b2 };
+  }
+  const D = G.forwardDeep(SB, layers, sbAgg);
+  return { kind: 'emb', emb: D.out };
+}
+function sbRender() {
+  const res = sbCompute();
+  sbView = GraphView(document.getElementById('sbGraph'), SB, {
+    w: 440, h: 320,
+    draggable: sbMode === 'move',
+    clickable: true,
+    nodeRing: i => {
+      if (edgeFirst === i) return '#E63312';
+      if (sbSel === i && sbMode === 'move') return '#0B0B0C';
+      return res && res.kind === 'pred' ? Scale.cls(res.pred[i]) : null;
+    },
+    nodeSub: i => res && res.kind === 'pred' ? 'ŷ=' + res.pred[i] : (res ? 'h₀=' + res.emb[i][0].toFixed(2) : ''),
+    onNodeClick: i => {
+      if (sbMode === 'del') {
+        SB.edges = SB.edges.filter(([a, b]) => a !== i && b !== i).map(([a, b]) => [a > i ? a - 1 : a, b > i ? b - 1 : b]);
+        SB.x.splice(i, 1); SB.pos.splice(i, 1); if (SB.y.length) SB.y.splice(i, 1);
+        sbSel = null; edgeFirst = null; sbRender();
+      } else if (sbMode === 'edge') {
+        if (edgeFirst === null) { edgeFirst = i; sbRender(); }
+        else if (edgeFirst !== i) {
+          const idx = SB.edges.findIndex(([a, b]) => (a === edgeFirst && b === i) || (a === i && b === edgeFirst));
+          if (idx >= 0) SB.edges.splice(idx, 1); else SB.edges.push([edgeFirst, i]);
+          edgeFirst = null; sbRender();
+        } else { edgeFirst = null; sbRender(); }
+      } else if (sbMode === 'move') {
+        sbSel = i; sbRender();
+      }
+    },
+    onBgClick: (x, y) => {
+      if (sbMode === 'add' && SB.x.length < 14) {
+        SB.x.push(0.5); SB.pos.push([x, y]); if (SB.y.length) SB.y.push(0);
+        sbRender();
+      }
+    }
+  });
+  // feature slider
+  const fs = document.getElementById('sbFeat');
+  if (sbSel !== null && sbSel < SB.x.length && sbMode === 'move') {
+    fs.disabled = false; fs.value = Math.round(SB.x[sbSel] * 100);
+    document.getElementById('sbFeatVal').textContent = SB.x[sbSel].toFixed(2);
+  } else { fs.disabled = true; document.getElementById('sbFeatVal').textContent = '–'; }
+  // stats
+  document.getElementById('sbN').textContent = SB.x.length;
+  document.getElementById('sbE').textContent = SB.edges.length;
+  document.getElementById('sbModeLab').textContent = I18n.t(res && res.kind === 'pred' ? 's1.mode.pred' : 's1.mode.emb');
+  document.getElementById('sbHint').textContent = I18n.t('s1.hint.' + sbMode);
+  // warning
+  const maxDeg = Math.max(0, ...G.neighbors(SB).map(l => l.length));
+  document.getElementById('sbWarn').innerHTML = (sbAgg === 'sum' && maxDeg >= 3)
+    ? '<p class="note" style="color:var(--red);margin:10px 0 0">' + I18n.t('s1.warn.sum') + '</p>' : '';
+  // scatter
+  if (res) {
+    let boundary = null;
+    if (res.kind === 'pred') boundary = { w0: G.PDF_PARAMS.Wc[0][0] - G.PDF_PARAMS.Wc[0][1], w1: G.PDF_PARAMS.Wc[1][0] - G.PDF_PARAMS.Wc[1][1], b: G.PDF_PARAMS.bc[0] - G.PDF_PARAMS.bc[1] };
+    sbScatter.set(res.kind === 'pred' ? { fixed: { xmin: -1.15, xmax: 1.15, ymin: -1.15, ymax: 1.15 }, auto: false } : { fixed: null, auto: true });
+    sbScatter.draw(res.emb.map((v, i) => ({
+      x: v[0], y: v[1], label: String(i),
+      color: res.kind === 'pred' ? Scale.cls(res.pred[i]) : '#0B0B0C'
+    })), boundary);
+    document.getElementById('sbScNote').textContent = I18n.t(res.kind === 'pred' ? 's1.scnote.pred' : 's1.scnote.emb');
+  } else {
+    document.getElementById('sbScatter').innerHTML = '';
+    document.getElementById('sbScNote').textContent = '';
+  }
+}
+document.getElementById('sbFeat').addEventListener('input', e => {
+  if (sbSel !== null && sbSel < SB.x.length) { SB.x[sbSel] = e.target.value / 100; sbRender(); }
+});
+document.querySelectorAll('#sbModes .btn[data-m]').forEach(b => b.addEventListener('click', () => {
+  document.querySelectorAll('#sbModes .btn[data-m]').forEach(x => x.classList.remove('on'));
+  b.classList.add('on'); sbMode = b.dataset.m; edgeFirst = null; if (sbMode !== 'move') sbSel = null;
+  sbRender();
+}));
+document.querySelectorAll('#sbLayers button').forEach(b => b.addEventListener('click', () => {
+  document.querySelectorAll('#sbLayers button').forEach(x => x.classList.remove('on'));
+  b.classList.add('on'); sbLayers = +b.dataset.l; sbRender();
+}));
+document.querySelectorAll('#sbAgg button').forEach(b => b.addEventListener('click', () => {
+  document.querySelectorAll('#sbAgg button').forEach(x => x.classList.remove('on'));
+  b.classList.add('on'); sbAgg = b.dataset.a; sbRender();
+}));
+document.querySelectorAll('#sbW button').forEach(b => b.addEventListener('click', () => {
+  document.querySelectorAll('#sbW button').forEach(x => x.classList.remove('on'));
+  b.classList.add('on'); sbWeights = b.dataset.w; sbRender();
+}));
+document.getElementById('sbReroll').addEventListener('click', () => { sbSeed = Math.floor(Math.random() * 100000); sbWeights = 'random';
+  document.querySelectorAll('#sbW button').forEach(x => x.classList.toggle('on', x.dataset.w === 'random')); sbRender(); });
+document.getElementById('sbLoadTest').addEventListener('click', () => { SB = cloneGraph(G.TEST_GRAPH); sbSel = null; edgeFirst = null; sbRender(); });
+document.getElementById('sbLoadTrain').addEventListener('click', () => { SB = cloneGraph(G.TRAIN_GRAPH); sbSel = null; edgeFirst = null; sbRender(); });
+document.getElementById('sbClear').addEventListener('click', () => { SB = { x: [], edges: [], y: [], pos: [] }; sbSel = null; edgeFirst = null; sbRender(); });
+sbRender();
+
+/* ---------------- over-smoothing ---------------- */
+const OS = G.diffusion(G.TEST_GRAPH, 12);
+let osPlaying = null;
+function osRender() {
+  const k = +document.getElementById('osK').value;
+  document.getElementById('osKval').textContent = k;
+  const vals = OS.steps[k];
+  GraphView(document.getElementById('osGraph'), G.TEST_GRAPH, {
+    h: 260,
+    nodeFill: i => Scale.feature(vals[i]),
+    nodeTextColor: i => Scale.featureText(vals[i]),
+    nodeSub: i => vals[i].toFixed(3)
+  });
+  const wrap = document.getElementById('osVar');
+  wrap.innerHTML = '';
+  const vmax = OS.variance[0] || 1;
+  OS.variance.forEach((v, idx) => {
+    wrap.append(el('i', { class: idx < k ? 'past' : idx === k ? '' : 'past', style: 'height:' + Math.max(1, v / vmax * 100) + '%;opacity:' + (idx === k ? 1 : 0.45) }));
+  });
+  document.getElementById('osV0').textContent = OS.variance[0].toFixed(4);
+  document.getElementById('osVk').textContent = OS.variance[k].toFixed(5);
+  const pct = (OS.variance[k] / OS.variance[0] * 100);
+  let note = I18n.t('s2.note').split('{k}').join(k).split('{v}').join(OS.variance[k].toFixed(5)).split('{pct}').join(pct < 1 ? pct.toFixed(2) : pct.toFixed(0));
+  document.getElementById('osNote').textContent = note;
+}
+document.getElementById('osK').addEventListener('input', osRender);
+document.getElementById('osPlay').addEventListener('click', function () {
+  if (osPlaying) { clearInterval(osPlaying); osPlaying = null; this.textContent = I18n.t('ui.play'); return; }
+  this.textContent = I18n.t('ui.pause');
+  const slider = document.getElementById('osK');
+  slider.value = 0;
+  osPlaying = setInterval(() => {
+    const k = +slider.value;
+    if (k >= 12) { clearInterval(osPlaying); osPlaying = null; document.getElementById('osPlay').textContent = I18n.t('ui.play'); return; }
+    slider.value = k + 1; osRender();
+  }, 600);
+  osRender();
+});
+osRender();
+
+/* ---------------- quiz ---------------- */
+const QUESTIONS = [
+  {
+    q: { en: 'After many rounds of mean aggregation on a connected graph, the node values …', de: 'Nach vielen Runden Mittelwert-Aggregation auf einem zusammenhängenden Graphen werden die Knotenwerte …' },
+    opts: [
+      { en: '… diverge to ±∞', de: '… divergieren gegen ±∞' },
+      { en: '… all converge to (nearly) the same value', de: '… (fast) alle zum selben Wert konvergieren' },
+      { en: '… oscillate forever', de: '… ewig oszillieren' }
+    ],
+    correct: 1,
+    expl: { en: 'Averaging is a contraction: variance shrinks every step (watch the red bars). That collapse of distinguishability is over-smoothing.', de: 'Mitteln ist eine Kontraktion: Die Varianz schrumpft mit jedem Schritt (sieh die roten Balken). Dieser Kollaps der Unterscheidbarkeit ist Over-Smoothing.' }
+  },
+  {
+    q: { en: 'In the sandbox, switch the aggregator to sum and connect one node to many others. What happens to its embedding?', de: 'Stell im Sandkasten den Aggregator auf sum und verbinde einen Knoten mit vielen anderen. Was passiert mit seinem Embedding?' },
+    opts: [
+      { en: 'Nothing — aggregators are interchangeable', de: 'Nichts — Aggregatoren sind austauschbar' },
+      { en: 'The pre-activation grows with degree and tanh saturates near ±1', de: 'Die Prä-Aktivierung wächst mit dem Grad und tanh sättigt nahe ±1' },
+      { en: 'The node loses all its edges', de: 'Der Knoten verliert alle Kanten' }
+    ],
+    correct: 1,
+    expl: { en: 'sum scales with the number of neighbours; large inputs push tanh into its flat zone where gradients die. mean avoids this by construction.', de: 'sum skaliert mit der Nachbarzahl; große Eingaben schieben tanh in die flache Zone, wo Gradienten sterben. mean vermeidet das per Konstruktion.' }
+  },
+  {
+    q: { en: 'Which ingredient of our SAGEConv actively fights over-smoothing?', de: 'Welche Zutat unseres SAGEConv wirkt aktiv gegen Over-Smoothing?' },
+    opts: [
+      { en: 'The bias term', de: 'Der Bias-Term' },
+      { en: 'The separate self-weights W_self — each node keeps its own signal', de: 'Die separaten Self-Gewichte W_self — jeder Knoten behält sein eigenes Signal' },
+      { en: 'The tanh activation', de: 'Die tanh-Aktivierung' }
+    ],
+    correct: 1,
+    expl: { en: 'Because the self path bypasses the averaging, a node can always retain private information — similar in spirit to a residual connection.', de: 'Weil der Self-Pfad an der Mittelung vorbeiführt, kann ein Knoten immer private Information behalten — im Geist ähnlich einer Residual-Verbindung.' }
+  }
+];
+Quiz.mount(document.getElementById('quiz'), QUESTIONS, I18n.t('q.title'));
+
+window.addEventListener('langchange', () => { sbRender(); osRender(); });
+</script>
+</body>
+</html>

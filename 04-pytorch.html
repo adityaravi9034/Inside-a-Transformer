@@ -1,0 +1,384 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>04 · PyTorch Geometric — GNN Explorer</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;700;800;900&family=IBM+Plex+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="assets/style.css">
+<link rel="icon" type="image/svg+xml" href="assets/favicon.svg">
+<style>
+.tensor{border-collapse:collapse;font:11.5px var(--mono)}
+.tensor td,.tensor th{border:1px solid var(--hair);padding:3px 8px;text-align:right;min-width:42px;background:#fff}
+.tensor th{background:var(--paper2);color:var(--muted);font-weight:600;font-size:10px}
+.tensor td.hl{background:var(--red);color:#fff;font-weight:700}
+.tensor td.hl2{background:var(--red-soft)}
+.tensor td.hov{cursor:pointer}
+.flow{display:flex;align-items:center;gap:0;flex-wrap:wrap;margin:8px 0 4px}
+.fbox{border:1.5px solid var(--line);padding:8px 12px;text-align:center;cursor:pointer;background:#fff;min-width:86px}
+.fbox .fn1{font:700 12px/1.3 var(--mono)}
+.fbox .fs1{font:500 10px/1.3 var(--mono);color:var(--muted)}
+.fbox.on{background:var(--ink);color:#fff}
+.fbox.on .fs1{color:#ffb4a4}
+.fbox.op{border-style:dashed;border-color:#9a9a94;min-width:64px}
+.farr{font-size:15px;color:var(--red);padding:0 7px;font-weight:900}
+pre.code .ln{display:block;padding:0 6px;border-left:3px solid transparent}
+pre.code .ln:hover{background:#1d1d1f}
+pre.code .ln.glow{background:#26261c;border-left-color:#E63312}
+</style>
+</head>
+<body>
+<main>
+  <p class="crumb"><b>04</b><span data-i18n="crumb"></span></p>
+  <div class="pagehead">
+    <div class="bignum">04</div>
+    <h1 data-i18n="h1"></h1>
+    <p class="lead" data-i18n-html="lead"></p>
+  </div>
+
+  <!-- 1 · encoding -->
+  <section class="sec first">
+    <p class="kicker"><span class="No">1</span><span data-i18n="s1.k"></span></p>
+    <div class="aufgabe">Aufgabe 8</div>
+    <h2 data-i18n="s1.h"></h2>
+    <p data-i18n-html="s1.p1"></p>
+    <div class="panel">
+      <div class="panel-h"><span class="dot"></span><span data-i18n="s1.panel"></span>
+        <span class="right"><span class="seg" id="dsPick">
+          <button class="on" data-g="train" data-i18n="ui.traingraph"></button>
+          <button data-g="test" data-i18n="ui.testgraph"></button>
+        </span></span>
+      </div>
+      <div class="panel-b">
+        <div class="grid s23">
+          <div>
+            <svg id="encGraph" style="width:100%"></svg>
+            <p class="note" data-i18n="s1.hovhint"></p>
+          </div>
+          <div>
+            <p class="smallcaps" style="margin:0 0 4px">x — <span data-i18n="s1.xlab"></span></p>
+            <div class="matwrap"><table class="tensor" id="xT"></table></div>
+            <p class="smallcaps" style="margin:12px 0 4px">y — <span data-i18n="s1.ylab"></span></p>
+            <div class="matwrap"><table class="tensor" id="yT"></table></div>
+            <p class="smallcaps" style="margin:12px 0 4px">edge_index — <span data-i18n="s1.elab"></span> <span id="eShape" style="color:var(--red)"></span></p>
+            <div class="matwrap"><table class="tensor" id="eT"></table></div>
+          </div>
+        </div>
+      </div>
+    </div>
+    <p style="margin-top:16px" data-i18n-html="s1.p2"></p>
+    <pre class="code" id="dataCode"></pre>
+  </section>
+
+  <!-- 2 · architecture -->
+  <section class="sec">
+    <p class="kicker"><span class="No">2</span><span data-i18n="s2.k"></span></p>
+    <div class="aufgabe">Aufgabe 9</div>
+    <h2 data-i18n="s2.h"></h2>
+    <p data-i18n-html="s2.p1"></p>
+    <div class="panel">
+      <div class="panel-h"><span class="dot"></span><span data-i18n="s2.flow"></span></div>
+      <div class="panel-b">
+        <div class="flow" id="flowRow"></div>
+        <p class="note" data-i18n="s2.flownote"></p>
+        <div id="flowDetail" style="margin-top:10px"></div>
+      </div>
+    </div>
+    <div class="grid c2" style="margin-top:18px">
+      <div class="panel">
+        <div class="panel-h"><span data-i18n="s2.classcode"></span></div>
+        <pre class="code" id="gcnCode" style="border:0"></pre>
+      </div>
+      <div class="panel">
+        <div class="panel-h"><span data-i18n="s2.notes"></span></div>
+        <div class="panel-b">
+          <ul style="margin:0;padding-left:18px;font-size:14px;line-height:1.8" id="archNotes"></ul>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- quiz -->
+  <section class="sec">
+    <p class="kicker"><span class="No">3</span><span data-i18n="ui.quiz"></span></p>
+    <div id="quiz"></div>
+  </section>
+</main>
+
+<script src="assets/gnn-core.js"></script>
+<script src="assets/app.js"></script>
+<script>
+const PAGE_I18N = {
+  'crumb': { en: 'Chapter 04 · PyTorch Geometric', de: 'Kapitel 04 · PyTorch Geometric' },
+  'h1': { en: 'Three tensors and a class', de: 'Drei Tensoren und eine Klasse' },
+  'lead': {
+    en: 'PyTorch Geometric reduces a whole graph to three tensors — <b>x</b>, <b>y</b>, <b>edge_index</b> — and the model to a few lines of Python. Hover everything; the tensors and the picture are the same object.',
+    de: 'PyTorch Geometric reduziert einen ganzen Graphen auf drei Tensoren — <b>x</b>, <b>y</b>, <b>edge_index</b> — und das Modell auf wenige Zeilen Python. Fahr über alles drüber; Tensoren und Bild sind dasselbe Objekt.'
+  },
+  's1.k': { en: 'Encoding graphs', de: 'Graphen kodieren' },
+  's1.h': { en: 'x, y, edge_index — the whole graph', de: 'x, y, edge_index — der ganze Graph' },
+  's1.p1': {
+    en: 'Aufgabe 8 asks how the training and test data are encoded. Answer: node features <b>x</b> (one row per node), labels <b>y</b> (one entry per node), and <b>edge_index</b> in COO format — a 2 × 2|E| tensor whose columns are directed edges. Hover a node or an edge_index column:',
+    de: 'Aufgabe 8 fragt, wie Trainings- und Testdaten kodiert sind. Antwort: Knoten-Features <b>x</b> (eine Zeile pro Knoten), Labels <b>y</b> (ein Eintrag pro Knoten) und <b>edge_index</b> im COO-Format — ein 2 × 2|E|-Tensor, dessen Spalten gerichtete Kanten sind. Fahre über einen Knoten oder eine edge_index-Spalte:'
+  },
+  's1.panel': { en: 'Tensor explorer', de: 'Tensor-Explorer' },
+  's1.hovhint': { en: 'Hover a node → its rows light up. Hover an edge_index column → the edge lights up (and its twin).', de: 'Knoten überfahren → seine Zeilen leuchten. edge_index-Spalte überfahren → die Kante leuchtet (und ihr Zwilling).' },
+  's1.xlab': { en: 'features, shape [n, 1]', de: 'Features, Form [n, 1]' },
+  's1.ylab': { en: 'labels, shape [n]', de: 'Labels, Form [n]' },
+  's1.elab': { en: 'COO edges, shape', de: 'COO-Kanten, Form' },
+  's1.p2': {
+    en: 'In the notebook the edges are written as a list of pairs and then <b>transposed</b> with <code style="font-family:var(--mono)">.t().contiguous()</code> into the 2-row layout. Every undirected edge contributes <b>two</b> columns — that is the rule you toggled in Chapter 01. The three tensors are bundled into a <code style="font-family:var(--mono)">Data</code> object:',
+    de: 'Im Notebook werden die Kanten als Liste von Paaren geschrieben und dann mit <code style="font-family:var(--mono)">.t().contiguous()</code> in das 2-Zeilen-Layout <b>transponiert</b>. Jede ungerichtete Kante liefert <b>zwei</b> Spalten — die Regel aus Kapitel 01. Die drei Tensoren wandern gebündelt in ein <code style="font-family:var(--mono)">Data</code>-Objekt:'
+  },
+  's2.k': { en: 'The model', de: 'Das Modell' },
+  's2.h': { en: 'GCN class & forward pass', de: 'GCN-Klasse & Forward Pass' },
+  's2.p1': {
+    en: 'Aufgabe 9: describe structure and forward pass. The class stacks <b>SAGEConv(1→2)</b>, <b>SAGEConv(2→2)</b> and <b>Linear(2→2)</b> with tanh in between. Click a stage in the pipeline — the real tensor (test graph, trained weights) appears below; the matching code line glows.',
+    de: 'Aufgabe 9: Struktur und Forward Pass beschreiben. Die Klasse stapelt <b>SAGEConv(1→2)</b>, <b>SAGEConv(2→2)</b> und <b>Linear(2→2)</b> mit tanh dazwischen. Klick eine Stufe der Pipeline — der echte Tensor (Testgraph, trainierte Gewichte) erscheint darunter; die passende Codezeile leuchtet.'
+  },
+  's2.flow': { en: 'Dimension flow · click a box', de: 'Dimensions-Fluss · Box anklicken' },
+  's2.flownote': { en: 'n = 6 nodes (test graph). Shapes stay [n, ·] — the GNN never changes the number of nodes, only their vectors.', de: 'n = 6 Knoten (Testgraph). Formen bleiben [n, ·] — das GNN ändert nie die Knotenzahl, nur ihre Vektoren.' },
+  's2.classcode': { en: 'The class (verbatim from the notebook)', de: 'Die Klasse (wörtlich aus dem Notebook)' },
+  's2.notes': { en: 'Worth saying out loud', de: 'Sollte man laut sagen' },
+  'note.1': { en: '<b>manual_seed(1234)</b> makes the random weight init reproducible — same numbers on every run.', de: '<b>manual_seed(1234)</b> macht die zufällige Gewichts-Initialisierung reproduzierbar — gleiche Zahlen bei jedem Lauf.' },
+  'note.2': { en: '<b>aggr=mean</b>: SAGEConv aggregates neighbours by mean; separate lin layers for self and neighbours (root_weight).', de: '<b>aggr=mean</b>: SAGEConv aggregiert Nachbarn per Mittelwert; getrennte Linear-Anteile für Self und Nachbarn (root_weight).' },
+  'note.3': { en: 'The forward pass returns <b>out AND h2b</b> — the 2-d embeddings are kept around purely so we can plot them in Chapter 05.', de: 'Der Forward Pass gibt <b>out UND h2b</b> zurück — die 2-d-Embeddings bleiben nur erhalten, damit Kapitel 05 sie plotten kann.' },
+  'note.4': { en: 'num_features_1 = 2 was chosen <i>so the embedding is easy to visualise</i> — a didactic choice, not a performance one.', de: 'num_features_1 = 2 wurde gewählt, <i>damit das Embedding leicht visualisierbar ist</i> — eine didaktische Entscheidung, keine Performance-Frage.' },
+  'note.5': { en: 'The classifier has no tanh: CrossEntropyLoss wants raw logits.', de: 'Der Classifier hat kein tanh: CrossEntropyLoss erwartet rohe Logits.' },
+  'fd.x': { en: 'raw features', de: 'rohe Features' },
+  'fd.h1a': { en: 'after conv1 (pre-tanh)', de: 'nach conv1 (vor tanh)' },
+  'fd.h1b': { en: 'after tanh', de: 'nach tanh' },
+  'fd.h2a': { en: 'after conv2 (pre-tanh)', de: 'nach conv2 (vor tanh)' },
+  'fd.h2b': { en: 'final embedding', de: 'finales Embedding' },
+  'fd.out': { en: 'logits', de: 'Logits' },
+  'q.title': { en: 'Self-check · Chapter 04', de: 'Selbsttest · Kapitel 04' }
+};
+Nav.init('04', PAGE_I18N);
+
+const G = GNN;
+let ds = G.TRAIN_GRAPH;
+let encView = null;
+
+/* ---------- tensor explorer ---------- */
+function hoverNode(i, on) {
+  document.querySelectorAll(`#xT td[data-n="${i}"],#yT td[data-n="${i}"]`).forEach(td => td.classList.toggle('hl', on));
+  document.querySelectorAll(`#eT td[data-src="${i}"]`).forEach(td => td.classList.toggle('hl2', on));
+  if (on) encView.select([i]); else encView.select([]);
+}
+function hoverEdgeCol(c, on) {
+  const E = G.edgeIndex(ds);
+  const [a, b] = E[c];
+  // twin column = the reversed pair
+  const twin = E.findIndex(([x, y]) => x === b && y === a);
+  document.querySelectorAll(`#eT td[data-c="${c}"]`).forEach(td => td.classList.toggle('hl', on));
+  if (twin >= 0) document.querySelectorAll(`#eT td[data-c="${twin}"]`).forEach(td => td.classList.toggle('hl2', on));
+  if (on) { encView.highlightEdges([encView.ekey(a, b)]); encView.select([a, b]); }
+  else { encView.highlightEdges([]); encView.select([]); }
+}
+function buildEnc() {
+  encView = GraphView(document.getElementById('encGraph'), ds, {
+    h: 280,
+    nodeRing: i => Scale.cls(ds.y[i]),
+    nodeSub: i => 'x=' + ds.x[i].toFixed(1),
+    onNodeClick: () => {}
+  });
+  // attach hover on graph nodes
+  document.querySelectorAll('#encGraph .gv-node').forEach((g, i) => {
+    g.addEventListener('mouseenter', () => hoverNode(i, true));
+    g.addEventListener('mouseleave', () => hoverNode(i, false));
+  });
+  const n = ds.x.length, E = G.edgeIndex(ds);
+  // x
+  const xT = document.getElementById('xT');
+  xT.innerHTML = '';
+  const hr = el('tr', null, el('th', null, ''));
+  for (let i = 0; i < n; i++) hr.append(el('th', null, String(i)));
+  xT.append(hr);
+  const xr = el('tr', null, el('th', null, 'x'));
+  for (let i = 0; i < n; i++) {
+    const td = el('td', { class: 'hov', 'data-n': i }, ds.x[i].toFixed(1));
+    td.addEventListener('mouseenter', () => hoverNode(i, true));
+    td.addEventListener('mouseleave', () => hoverNode(i, false));
+    xr.append(td);
+  }
+  xT.append(xr);
+  // y
+  const yT = document.getElementById('yT');
+  yT.innerHTML = '';
+  const yr = el('tr', null, el('th', null, 'y'));
+  for (let i = 0; i < n; i++) {
+    const td = el('td', { class: 'hov', 'data-n': i, style: 'color:' + Scale.cls(ds.y[i]) + ';font-weight:700' }, String(ds.y[i]));
+    td.addEventListener('mouseenter', () => hoverNode(i, true));
+    td.addEventListener('mouseleave', () => hoverNode(i, false));
+    yr.append(td);
+  }
+  yT.append(yr);
+  // edge_index
+  const eT = document.getElementById('eT');
+  eT.innerHTML = '';
+  document.getElementById('eShape').textContent = `[2, ${E.length}]`;
+  ['src', 'dst'].forEach((row, r) => {
+    const tr = el('tr', null, el('th', null, row));
+    E.forEach((pair, c) => {
+      const td = el('td', { class: 'hov', 'data-c': c, 'data-src': pair[r] }, String(pair[r]));
+      td.addEventListener('mouseenter', () => hoverEdgeCol(c, true));
+      td.addEventListener('mouseleave', () => hoverEdgeCol(c, false));
+      tr.append(td);
+    });
+    eT.append(tr);
+  });
+  // data code block
+  const name = ds === G.TRAIN_GRAPH ? 'train' : 'test';
+  document.getElementById('dataCode').innerHTML =
+`<span class="c"># a Data object holds the graph</span>
+data_${name} = Data(x=x_${name}, y=y_${name},
+                  edge_index=edge_index_${name}.t().contiguous())
+<span class="c"># x_${name}.shape  = [${ds.x.length}, 1]   · one feature per node</span>
+<span class="c"># y_${name}.shape  = [${ds.x.length}]      · one class per node</span>
+<span class="c"># edge_index.shape = [2, ${E.length}] · ${ds.edges.length} undirected edges × 2 directions</span>`;
+}
+document.querySelectorAll('#dsPick button').forEach(b => b.addEventListener('click', () => {
+  document.querySelectorAll('#dsPick button').forEach(x => x.classList.remove('on'));
+  b.classList.add('on');
+  ds = b.dataset.g === 'train' ? G.TRAIN_GRAPH : G.TEST_GRAPH;
+  buildEnc();
+}));
+buildEnc();
+
+/* ---------- architecture flow ---------- */
+const F = G.forward(G.TEST_GRAPH, G.PDF_PARAMS);
+const FLOW = [
+  { id: 'x',   name: 'x',    shape: '[6, 1]', data: () => G.TEST_GRAPH.x.map(v => [v]), line: 'l-fwd0' },
+  { id: 'c1',  op: true, name: 'conv1', shape: 'SAGE 1→2', line: 'l-conv1' },
+  { id: 'h1a', name: 'h1a', shape: '[6, 2]', data: () => F.z1, line: 'l-fwd1' },
+  { id: 't1',  op: true, name: 'tanh', shape: '', line: 'l-tanh1' },
+  { id: 'h1b', name: 'h1b', shape: '[6, 2]', data: () => F.h1, line: 'l-tanh1' },
+  { id: 'c2',  op: true, name: 'conv2', shape: 'SAGE 2→2', line: 'l-conv2' },
+  { id: 'h2a', name: 'h2a', shape: '[6, 2]', data: () => F.z2, line: 'l-fwd2' },
+  { id: 't2',  op: true, name: 'tanh', shape: '', line: 'l-tanh2' },
+  { id: 'h2b', name: 'h2b', shape: '[6, 2]', data: () => F.h2, line: 'l-tanh2' },
+  { id: 'clf', op: true, name: 'classifier', shape: 'Linear 2→2', line: 'l-clf' },
+  { id: 'out', name: 'out', shape: '[6, 2]', data: () => F.logits, line: 'l-clf' }
+];
+let flowSel = 'h2b';
+function buildFlow() {
+  const row = document.getElementById('flowRow');
+  row.innerHTML = '';
+  FLOW.forEach((f, idx) => {
+    if (idx > 0) row.append(el('span', { class: 'farr' }, '→'));
+    const b = el('div', { class: 'fbox' + (f.op ? ' op' : '') + (flowSel === f.id ? ' on' : ''), onclick: () => { flowSel = f.id; buildFlow(); } },
+      el('div', { class: 'fn1' }, f.name),
+      el('div', { class: 'fs1' }, f.shape));
+    row.append(b);
+  });
+  // detail
+  const f = FLOW.find(x => x.id === flowSel);
+  const det = document.getElementById('flowDetail');
+  det.innerHTML = '';
+  document.querySelectorAll('#gcnCode .ln').forEach(ln => ln.classList.remove('glow'));
+  if (f.line) document.querySelectorAll(`#gcnCode .ln[data-l="${f.line}"]`).forEach(ln => ln.classList.add('glow'));
+  if (f.data) {
+    const key = 'fd.' + f.id;
+    det.append(el('p', { class: 'smallcaps', style: 'margin:0 0 6px' }, f.name + ' · ' + I18n.t(key)));
+    const t = el('table', { class: 'tensor' });
+    const d = f.data();
+    const hr = el('tr', null, el('th', null, 'node'));
+    d[0].forEach((_, j) => hr.append(el('th', null, 'dim ' + j)));
+    t.append(hr);
+    d.forEach((rowv, i) => {
+      const tr = el('tr', null, el('th', null, String(i)));
+      rowv.forEach(v => tr.append(el('td', null, G.fmt(v))));
+      t.append(tr);
+    });
+    det.append(t);
+  } else {
+    det.append(el('p', { class: 'note', style: 'margin:0' }, f.name + ' — ' + (f.shape || 'op')));
+  }
+}
+/* ---------- code block ---------- */
+function buildCode() {
+  document.getElementById('gcnCode').innerHTML =
+`<span class="ln" data-l="l-def">num_features   = 1; num_features_1 = 2</span>
+<span class="ln" data-l="l-def">num_features_2 = 2; num_classes   = 2</span>
+<span class="ln" data-l="l-def"></span>
+<span class="ln" data-l="l-def"><span class="k">class</span> <span class="n">GCN</span>(torch.nn.Module):</span>
+<span class="ln" data-l="l-def">    <span class="k">def</span> <span class="n">__init__</span>(self):</span>
+<span class="ln" data-l="l-def">        super().__init__()</span>
+<span class="ln" data-l="l-seed">        torch.manual_seed(<span class="s">1234</span>)</span>
+<span class="ln" data-l="l-conv1">        self.conv1 = SAGEConv(num_features, num_features_1)</span>
+<span class="ln" data-l="l-conv2">        self.conv2 = SAGEConv(num_features_1, num_features_2)</span>
+<span class="ln" data-l="l-clf">        self.classifier = Linear(num_features_2, num_classes)</span>
+<span class="ln" data-l="l-def"></span>
+<span class="ln" data-l="l-fwd0">    <span class="k">def</span> <span class="n">forward</span>(self, x, edge_index):</span>
+<span class="ln" data-l="l-fwd1">        h1a = self.conv1(x, edge_index)</span>
+<span class="ln" data-l="l-tanh1">        h1b = h1a.tanh()              <span class="c"># non-linearity</span></span>
+<span class="ln" data-l="l-fwd2">        h2a = self.conv2(h1b, edge_index)</span>
+<span class="ln" data-l="l-tanh2">        h2b = h2a.tanh()              <span class="c"># final GNN embedding</span></span>
+<span class="ln" data-l="l-clf">        out = self.classifier(h2b)    <span class="c"># linear, no tanh</span></span>
+<span class="ln" data-l="l-out">        <span class="k">return</span> out, h2b</span>`;
+  document.querySelectorAll('#gcnCode .ln').forEach(ln => {
+    ln.addEventListener('mouseenter', () => {
+      const l = ln.getAttribute('data-l');
+      const f = FLOW.find(x => x.line === l);
+      if (f) { flowSel = f.id; buildFlow(); }
+    });
+  });
+}
+function buildNotes() {
+  const ul = document.getElementById('archNotes');
+  ul.innerHTML = '';
+  for (let i = 1; i <= 5; i++) {
+    const li = el('li');
+    li.innerHTML = I18n.t('note.' + i);
+    ul.append(li);
+  }
+}
+buildCode(); buildFlow(); buildNotes();
+
+/* ---------- quiz ---------- */
+const QUESTIONS = [
+  {
+    q: { en: 'The training graph has 10 undirected edges. What is the shape of edge_index_train after .t()?', de: 'Der Trainingsgraph hat 10 ungerichtete Kanten. Welche Form hat edge_index_train nach .t()?' },
+    opts: [{ en: '[10, 2]', de: '[10, 2]' }, { en: '[2, 10]', de: '[2, 10]' }, { en: '[2, 20]', de: '[2, 20]' }, { en: '[20, 2]', de: '[20, 2]' }],
+    correct: 2,
+    expl: { en: '10 edges × 2 directions = 20 columns; after transposing, source row + target row ⇒ [2, 20].', de: '10 Kanten × 2 Richtungen = 20 Spalten; nach dem Transponieren Quell- + Zielzeile ⇒ [2, 20].' }
+  },
+  {
+    q: { en: 'Edge 1–7 exists in the training graph. Which columns must edge_index contain?', de: 'Die Kante 1–7 existiert im Trainingsgraphen. Welche Spalten muss edge_index enthalten?' },
+    opts: [
+      { en: 'Only [1, 7]', de: 'Nur [1, 7]' },
+      { en: '[1, 7] and [7, 1]', de: '[1, 7] und [7, 1]' },
+      { en: '[7, 7] and [1, 1]', de: '[7, 7] und [1, 1]' }
+    ],
+    correct: 1,
+    expl: { en: 'Undirected ⇒ both directions are stored, so messages flow 1→7 and 7→1.', de: 'Ungerichtet ⇒ beide Richtungen werden gespeichert, damit Nachrichten 1→7 und 7→1 fließen.' }
+  },
+  {
+    q: { en: 'Why does forward() return h2b in addition to out?', de: 'Warum gibt forward() zusätzlich zu out auch h2b zurück?' },
+    opts: [
+      { en: 'The loss needs both tensors', de: 'Der Loss braucht beide Tensoren' },
+      { en: 'So the 2-d embeddings can be visualised during training', de: 'Damit die 2-d-Embeddings beim Training visualisiert werden können' },
+      { en: 'PyTorch requires two return values', de: 'PyTorch verlangt zwei Rückgabewerte' }
+    ],
+    correct: 1,
+    expl: { en: 'Purely didactic: chapter 05 plots h2b at every epoch. The loss only ever sees out.', de: 'Rein didaktisch: Kapitel 05 plottet h2b in jeder Epoche. Der Loss sieht nur out.' }
+  },
+  {
+    q: { en: 'What would change if we set num_features_1 = 64?', de: 'Was würde sich ändern, wenn wir num_features_1 = 64 setzen?' },
+    opts: [
+      { en: 'The graph would need more nodes', de: 'Der Graph bräuchte mehr Knoten' },
+      { en: 'h1 would be [n, 64]; more capacity, but no nice 2-d plot', de: 'h1 wäre [n, 64]; mehr Kapazität, aber kein schöner 2-d-Plot' },
+      { en: 'Nothing — SAGEConv ignores that argument', de: 'Nichts — SAGEConv ignoriert das Argument' }
+    ],
+    correct: 1,
+    expl: { en: 'Width is a free choice. The sheet picked 2 dimensions only so the embedding fits on a scatter plot (GNN-101 uses 64).', de: 'Die Breite ist frei wählbar. Der Zettel nimmt 2 Dimensionen nur, damit das Embedding auf einen Scatter-Plot passt (GNN-101 nutzt 64).' }
+  }
+];
+Quiz.mount(document.getElementById('quiz'), QUESTIONS, I18n.t('q.title'));
+
+window.addEventListener('langchange', () => { buildEnc(); buildFlow(); buildNotes(); });
+</script>
+</body>
+</html>

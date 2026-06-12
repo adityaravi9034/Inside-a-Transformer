@@ -1,0 +1,178 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>GNN Explorer — Graph Neural Networks, interactively</title>
+<meta name="description" content="An interactive companion to JKU's Semantic AI exercise sheet 9 on Graph Neural Networks. Message passing, GraphSAGE, forward pass, PyTorch Geometric, training — all live in your browser. English & German.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;700;800;900&family=IBM+Plex+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="assets/style.css">
+<link rel="icon" type="image/svg+xml" href="assets/favicon.svg">
+</head>
+<body>
+<main>
+  <div class="hero">
+    <div>
+      <p class="kicker" style="margin-top:34px"><span class="No">JKU · SEMANTIC AI</span><span data-i18n="hero.kicker"></span></p>
+      <h1>GRAPH<br>NEURAL<br><span class="o">NET</span><span class="r">WORKS</span></h1>
+      <p class="lead" data-i18n-html="hero.lead"></p>
+      <div class="btnrow" style="margin-top:22px">
+        <a class="btn red" style="text-decoration:none;padding:11px 18px" href="01-graphs.html" data-i18n="hero.cta1"></a>
+        <a class="btn" style="text-decoration:none;padding:11px 18px" href="07-playground.html" data-i18n="hero.cta2"></a>
+        <a class="btn ghost" style="text-decoration:none;padding:11px 18px" href="transformer.html" data-i18n="hero.cta3"></a>
+      </div>
+    </div>
+    <div class="panel">
+      <div class="panel-h"><span class="dot"></span><span data-i18n="hero.panel"></span>
+        <span class="right"><span id="heroMode" style="cursor:pointer;text-decoration:underline" data-i18n="hero.toggle"></span></span>
+      </div>
+      <div class="panel-b">
+        <svg id="heroGraph" style="width:100%"></svg>
+        <div class="legend">
+          <span><i style="background:#F2F2EC"></i><span data-i18n="hero.leg.low"></span></span>
+          <span><i style="background:#18181A"></i><span data-i18n="hero.leg.high"></span></span>
+          <span><i style="background:#fff;border-color:#1F5EDC;border-width:3px"></i><span data-i18n="ui.class0"></span></span>
+          <span><i style="background:#fff;border-color:#E63312;border-width:3px"></i><span data-i18n="ui.class1"></span></span>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <section class="sec first">
+    <p class="kicker"><span class="No">A</span><span data-i18n="how.kicker"></span></p>
+    <div class="grid c3">
+      <div class="panel"><div class="panel-h">01</div><div class="panel-b">
+        <h3 style="margin:0 0 6px" data-i18n="how.1.t"></h3><p style="font-size:13.5px;color:var(--muted);margin:0" data-i18n="how.1.p"></p>
+      </div></div>
+      <div class="panel"><div class="panel-h">02</div><div class="panel-b">
+        <h3 style="margin:0 0 6px" data-i18n="how.2.t"></h3><p style="font-size:13.5px;color:var(--muted);margin:0" data-i18n="how.2.p"></p>
+      </div></div>
+      <div class="panel"><div class="panel-h">03</div><div class="panel-b">
+        <h3 style="margin:0 0 6px" data-i18n="how.3.t"></h3><p style="font-size:13.5px;color:var(--muted);margin:0" data-i18n="how.3.p"></p>
+      </div></div>
+    </div>
+  </section>
+
+  <section class="sec">
+    <p class="kicker"><span class="No">B</span><span data-i18n="chap.kicker"></span></p>
+    <h2 data-i18n="chap.h"></h2>
+    <div class="chapgrid" id="chapGrid"></div>
+  </section>
+
+  <section class="sec">
+    <p class="kicker"><span class="No">C</span><span data-i18n="map.kicker"></span></p>
+    <h2 data-i18n="map.h"></h2>
+    <p data-i18n="map.p"></p>
+    <div class="matwrap">
+      <table class="mat" id="mapTable" style="width:100%"></table>
+    </div>
+  </section>
+</main>
+
+<script src="assets/gnn-core.js"></script>
+<script src="assets/app.js"></script>
+<script>
+const PAGE_I18N = {
+  'hero.kicker': { en: 'Übungszettel 9 · Interactive edition', de: 'Übungszettel 9 · Interaktive Ausgabe' },
+  'hero.lead': {
+    en: 'Every task of the GNN exercise sheet, rebuilt as something you can <b>touch</b>: drag nodes, fire messages along edges, step through the exact forward-pass numbers, train the network live — and check yourself with bilingual quizzes.',
+    de: 'Jede Aufgabe des GNN-Übungszettels, neu gebaut als etwas zum <b>Anfassen</b>: Knoten ziehen, Nachrichten über Kanten schicken, den Forward Pass Zahl für Zahl nachvollziehen, das Netz live trainieren — und sich mit zweisprachigen Quizzes selbst testen.'
+  },
+  'hero.cta1': { en: 'Start learning →', de: 'Loslegen →' },
+  'hero.cta2': { en: 'Playground', de: 'Spielwiese' },
+  'hero.cta3': { en: '★ Bonus: Transformer', de: '★ Bonus: Transformer' },
+  'hero.panel': { en: 'Live · messages flowing through the test graph', de: 'Live · Nachrichten fließen durch den Testgraphen' },
+  'hero.toggle': { en: 'toggle: features ↔ predictions', de: 'Umschalten: Features ↔ Vorhersagen' },
+  'hero.leg.low': { en: 'feature 0.1', de: 'Feature 0,1' },
+  'hero.leg.high': { en: 'feature 0.9', de: 'Feature 0,9' },
+  'how.kicker': { en: 'How this site works', de: 'So funktioniert diese Seite' },
+  'how.1.t': { en: 'Play first', de: 'Erst spielen' },
+  'how.1.p': { en: 'Every concept comes with a widget. Drag, click, slide — the math reacts instantly. Nothing is a static picture.', de: 'Zu jedem Konzept gibt es ein Widget. Ziehen, klicken, schieben — die Mathematik reagiert sofort. Nichts ist ein statisches Bild.' },
+  'how.2.t': { en: 'Real numbers', de: 'Echte Zahlen' },
+  'how.2.p': { en: 'The graphs, weights and every intermediate value are exactly those of the exercise sheet — recomputed live in your browser.', de: 'Graphen, Gewichte und jeder Zwischenwert sind exakt die des Übungszettels — live im Browser nachgerechnet.' },
+  'how.3.t': { en: 'EN ↔ DE anytime', de: 'EN ↔ DE jederzeit' },
+  'how.3.p': { en: 'The sheet is German, the literature is English. Switch languages in the top right — the whole site follows immediately.', de: 'Der Zettel ist deutsch, die Literatur englisch. Oben rechts umschalten — die ganze Seite folgt sofort.' },
+  'chap.kicker': { en: 'Chapters', de: 'Kapitel' },
+  'chap.h': { en: 'Eight chapters, one tiny network', de: 'Acht Kapitel, ein winziges Netz' },
+  'map.kicker': { en: 'Exercise map', de: 'Aufgaben-Übersicht' },
+  'map.h': { en: 'Where each Aufgabe lives', de: 'Wo jede Aufgabe steckt' },
+  'map.p': { en: 'Working through the sheet for the Übung? This table maps all ten tasks to the chapter that covers them.', de: 'Du arbeitest den Zettel für die Übung durch? Diese Tabelle ordnet alle zehn Aufgaben dem passenden Kapitel zu.' },
+  'map.t1': { en: 'Task', de: 'Aufgabe' }, 'map.t2': { en: 'Topic', de: 'Thema' }, 'map.t3': { en: 'Chapter', de: 'Kapitel' },
+  'chapd.01': { en: 'Nodes, edges, features, labels — and the two little graphs the whole site runs on.', de: 'Knoten, Kanten, Features, Labels — und die zwei kleinen Graphen, auf denen die ganze Seite läuft.' },
+  'chapd.02': { en: 'Aggregate & update: the SAGE layer, computation graphs, receptive fields. Aufgabe 2.', de: 'Aggregieren & Updaten: der SAGE-Layer, Computation Graphs, rezeptive Felder. Aufgabe 2.' },
+  'chapd.03': { en: 'The Excel sheet, alive: click any cell and see its formula with real numbers. Aufgaben 3–7.', de: 'Das Excel-Sheet, lebendig: Zelle anklicken und die Formel mit echten Zahlen sehen. Aufgaben 3–7.' },
+  'chapd.04': { en: 'x, edge_index, y — how PyG encodes graphs, and the GCN class line by line. Aufgaben 8–9.', de: 'x, edge_index, y — wie PyG Graphen kodiert, und die GCN-Klasse Zeile für Zeile. Aufgaben 8–9.' },
+  'chapd.05': { en: 'Train the real model in your browser. Loss curves, moving embeddings, decision boundary. Aufgabe 10.', de: 'Trainiere das echte Modell im Browser. Loss-Kurven, wandernde Embeddings, Decision Boundary. Aufgabe 10.' },
+  'chapd.06': { en: 'GNN-101 & GraphSAGE link prediction: dot products, sigmoid, and why training objective matters. Aufgabe 1.', de: 'GNN-101 & GraphSAGE Link Prediction: Skalarprodukte, Sigmoid, und warum das Trainingsziel zählt. Aufgabe 1.' },
+  'chapd.07': { en: 'Build your own graph, swap aggregators, stack layers, watch over-smoothing happen.', de: 'Bau deinen eigenen Graphen, wechsle Aggregatoren, staple Layer, beobachte Over-Smoothing.' },
+  'chapd.TR': { en: 'Your bonus page: ten interactive steps inside a transformer. (English only.)', de: 'Deine Bonus-Seite: zehn interaktive Schritte durch einen Transformer. (Nur Englisch.)' },
+  'map.a1': { en: 'GNN-101 explorables', de: 'GNN-101 erkunden' },
+  'map.a2': { en: 'Computation graphs', de: 'Computation Graphs' },
+  'map.a37': { en: 'GNN inference, columns A–O', de: 'GNN-Inferenz, Spalten A–O' },
+  'map.a8': { en: 'Train/test data for PyG', de: 'Train-/Testdaten für PyG' },
+  'map.a9': { en: 'GNN structure & forward pass', de: 'GNN-Struktur & Forward Pass' },
+  'map.a10': { en: 'Training & visualization', de: 'Training & Visualisierung' }
+};
+Nav.init('00', PAGE_I18N);
+
+/* ----- chapter grid ----- */
+function buildChapters() {
+  const grid = document.getElementById('chapGrid');
+  grid.innerHTML = '';
+  const meta = { '01': 6, '02': 7, '03': 7, '04': 6, '05': 6, '06': 6, '07': 5 };
+  CHAPTERS.slice(1).forEach(c => {
+    const card = el('a', { class: 'chap' + (c.bonus ? ' bonus' : ''), href: c.file },
+      el('div', { class: 'num' }, c.bonus ? '★' : c.id),
+      el('h3', null, c.t[I18n.lang]),
+      el('p', null, I18n.t('chapd.' + c.id)),
+      el('div', { class: 'meta' }, c.bonus ? I18n.t('ui.bonus') : I18n.t('ui.interactive')));
+    grid.append(card);
+  });
+}
+buildChapters();
+window.addEventListener('langchange', buildChapters);
+
+/* ----- exercise map ----- */
+function buildMap() {
+  const rows = [
+    ['Aufgabe 1', I18n.t('map.a1'), '06'],
+    ['Aufgabe 2', I18n.t('map.a2'), '02'],
+    ['Aufgaben 3–7', I18n.t('map.a37'), '03'],
+    ['Aufgabe 8', I18n.t('map.a8'), '04'],
+    ['Aufgabe 9', I18n.t('map.a9'), '04'],
+    ['Aufgabe 10', I18n.t('map.a10'), '05']
+  ];
+  const tb = document.getElementById('mapTable');
+  tb.innerHTML = '';
+  tb.append(el('tr', null, el('th', { class: 'rowlab' }, I18n.t('map.t1')), el('th', null, I18n.t('map.t2')), el('th', null, I18n.t('map.t3'))));
+  rows.forEach(([a, topic, ch]) => {
+    const c = CHAPTERS.find(x => x.id === ch);
+    tb.append(el('tr', null,
+      el('td', { class: 'rowlab' }, a),
+      el('td', { style: 'text-align:left' }, topic),
+      el('td', { style: 'text-align:left' }, el('a', { href: c.file, style: 'font-weight:600' }, ch + ' — ' + c.t[I18n.lang]))));
+  });
+}
+buildMap();
+window.addEventListener('langchange', buildMap);
+
+/* ----- hero graph: live message pulses ----- */
+const F = GNN.forward(GNN.TEST_GRAPH, GNN.PDF_PARAMS);
+let heroPred = false;
+const hero = GraphView(document.getElementById('heroGraph'), GNN.TEST_GRAPH, {
+  w: 440, h: 300, draggable: true,
+  nodeRing: i => heroPred ? Scale.cls(F.pred[i]) : Scale.cls(GNN.TEST_GRAPH.y[i]),
+  nodeSub: i => 'x=' + GNN.TEST_GRAPH.x[i].toFixed(1)
+});
+document.getElementById('heroMode').addEventListener('click', () => { heroPred = !heroPred; hero.render(); });
+setInterval(() => {
+  if (document.hidden) return;
+  const e = GNN.TEST_GRAPH.edges[Math.floor(Math.random() * GNN.TEST_GRAPH.edges.length)];
+  const flip = Math.random() < 0.5;
+  hero.pulse(flip ? e[0] : e[1], flip ? e[1] : e[0], Math.random() < 0.5 ? '#E63312' : '#1F5EDC', 900);
+}, 420);
+</script>
+</body>
+</html>

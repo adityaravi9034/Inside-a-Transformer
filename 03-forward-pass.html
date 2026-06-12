@@ -1,0 +1,557 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>03 · Forward Pass — GNN Explorer</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;700;800;900&family=IBM+Plex+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="assets/style.css">
+<link rel="icon" type="image/svg+xml" href="assets/favicon.svg">
+<style>
+.stagebar{display:flex;flex-wrap:wrap;gap:0;border:1px solid var(--line);margin:18px 0}
+.stagebar button{
+  flex:1;min-width:120px;border:0;border-right:1px solid var(--line);background:#fff;
+  padding:10px 8px;text-align:left;font:inherit;
+}
+.stagebar button:last-child{border-right:0}
+.stagebar button .sl{display:block;font:600 9px/1 var(--mono);letter-spacing:.12em;text-transform:uppercase;color:var(--muted);margin-bottom:4px}
+.stagebar button .st{display:block;font:700 12.5px/1.2 var(--sans)}
+.stagebar button.on{background:var(--ink);color:#fff}
+.stagebar button.on .sl{color:#ffb4a4}
+.stagebar button.done .sl{color:var(--red)}
+.stagebar button:hover:not(.on){background:var(--paper2)}
+.wtable{border-collapse:collapse;font:11.5px var(--mono)}
+.wtable td{border:1px solid var(--hair);padding:3px 8px;text-align:right;min-width:62px;cursor:pointer;background:#fff}
+.wtable td:hover{outline:2px solid var(--red);outline-offset:-2px}
+.wtable td.wsel{background:var(--red);color:#fff;font-weight:700}
+.wtable caption{caption-side:top;font:600 9.5px var(--mono);letter-spacing:.1em;text-transform:uppercase;color:var(--muted);text-align:left;padding-bottom:4px}
+.wmod{color:var(--red);font-weight:700}
+#challengeBox .copt{display:inline-block;border:1px solid var(--line);padding:8px 16px;margin:4px 8px 4px 0;font:600 13px var(--mono);cursor:pointer;background:#fff}
+#challengeBox .copt:hover{background:var(--paper2)}
+#challengeBox .copt.ok{background:var(--ink);color:#fff;border-color:var(--ink)}
+#challengeBox .copt.no{background:var(--red-soft);border-color:var(--red);color:var(--red)}
+</style>
+</head>
+<body>
+<main>
+  <p class="crumb"><b>03</b><span data-i18n="crumb"></span></p>
+  <div class="pagehead">
+    <div class="bignum">03</div>
+    <h1 data-i18n="h1"></h1>
+    <p class="lead" data-i18n-html="lead"></p>
+  </div>
+
+  <!-- 1 · stages -->
+  <section class="sec first">
+    <p class="kicker"><span class="No">1</span><span data-i18n="s1.k"></span></p>
+    <div class="aufgabe">Aufgaben 3–7</div>
+    <h2 data-i18n="s1.h"></h2>
+    <p data-i18n-html="s1.p1"></p>
+    <div class="stagebar" id="stageBar"></div>
+    <div class="panel">
+      <div class="panel-h"><span class="dot"></span><span id="stageTitle"></span><span class="right" id="stageAufg"></span></div>
+      <div class="panel-b">
+        <p id="stageText" style="margin:0 0 12px;font-size:14.5px;max-width:none"></p>
+        <div class="eq" id="stageEq" style="margin:0"></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 2 · the sheet -->
+  <section class="sec">
+    <p class="kicker"><span class="No">2</span><span data-i18n="s2.k"></span></p>
+    <h2 data-i18n="s2.h"></h2>
+    <p data-i18n-html="s2.p1"></p>
+    <div class="grid s32">
+      <div>
+        <div class="panel">
+          <div class="panel-h"><span class="dot"></span><span data-i18n="s2.sheet"></span>
+            <span class="right" id="modBadge"></span>
+          </div>
+          <div class="panel-b matwrap">
+            <table class="sheet" id="sheet"></table>
+          </div>
+        </div>
+        <div class="panel" style="margin-top:18px">
+          <div class="panel-h"><span class="dot"></span><span data-i18n="s2.formula"></span></div>
+          <div class="panel-b" id="formulaBox"><p class="note" style="margin:0" data-i18n="s2.clickcell"></p></div>
+        </div>
+      </div>
+      <div>
+        <div class="panel">
+          <div class="panel-h"><span data-i18n="s2.graph"></span></div>
+          <div class="panel-b">
+            <svg id="fpGraph" style="width:100%"></svg>
+            <div class="legend">
+              <span><i style="background:#E63312"></i><span data-i18n="s2.leg.target"></span></span>
+              <span><i style="background:#FCE9E4"></i><span data-i18n="s2.leg.dep"></span></span>
+            </div>
+          </div>
+        </div>
+        <div class="panel" style="margin-top:18px">
+          <div class="panel-h"><span data-i18n="s2.weights"></span></div>
+          <div class="panel-b" id="weightsBox"></div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 3 · weight playground -->
+  <section class="sec">
+    <p class="kicker"><span class="No">3</span><span data-i18n="s3.k"></span></p>
+    <h2 data-i18n="s3.h"></h2>
+    <p data-i18n-html="s3.p1"></p>
+    <div class="panel">
+      <div class="panel-h"><span class="dot"></span><span data-i18n="s3.panel"></span>
+        <span class="right"><button class="btn" id="wReset" data-i18n="ui.reset"></button></span>
+      </div>
+      <div class="panel-b">
+        <div class="btnrow" id="wCtl">
+          <span class="smallcaps" id="wName" style="min-width:160px">—</span>
+          <input type="range" id="wSlider" min="-600" max="600" value="0" style="flex:1;min-width:160px" disabled>
+          <span class="readout" id="wVal" style="min-width:84px">–</span>
+        </div>
+        <p class="note" data-i18n="s3.hint"></p>
+        <div class="statline" style="margin-top:10px">
+          <div class="stat"><span class="k" data-i18n="s3.acc"></span><span class="v" id="wAcc">6/6</span></div>
+          <div class="stat"><span class="k" data-i18n="s3.pred"></span><span class="v" id="wPred" style="font-size:15px">–</span></div>
+          <div class="stat"><span class="k" data-i18n="s3.flips"></span><span class="v red" id="wFlips">0</span></div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 4 · challenge -->
+  <section class="sec">
+    <p class="kicker"><span class="No">4</span><span data-i18n="s4.k"></span></p>
+    <h2 data-i18n="s4.h"></h2>
+    <p data-i18n-html="s4.p1"></p>
+    <div class="panel">
+      <div class="panel-h"><span class="dot"></span><span data-i18n="s4.panel"></span>
+        <span class="right"><span class="smallcaps"><span data-i18n="s4.streak"></span> <b id="chStreak" style="color:var(--red)">0</b></span></span>
+      </div>
+      <div class="panel-b" id="challengeBox"></div>
+    </div>
+  </section>
+
+  <!-- quiz -->
+  <section class="sec">
+    <p class="kicker"><span class="No">5</span><span data-i18n="ui.quiz"></span></p>
+    <div id="quiz"></div>
+  </section>
+</main>
+
+<script src="assets/gnn-core.js"></script>
+<script src="assets/app.js"></script>
+<script>
+const PAGE_I18N = {
+  'crumb': { en: 'Chapter 03 · Forward Pass', de: 'Kapitel 03 · Forward Pass' },
+  'h1': { en: 'The spreadsheet, brought to life', de: 'Das Spreadsheet, zum Leben erweckt' },
+  'lead': {
+    en: 'Aufgaben 3–7 walk through an Excel sheet, column by column, until 6 nodes are classified. This page <b>is</b> that sheet — except every cell is clickable and every number is recomputed live.',
+    de: 'Die Aufgaben 3–7 wandern durch ein Excel-Sheet, Spalte für Spalte, bis 6 Knoten klassifiziert sind. Diese Seite <b>ist</b> dieses Sheet — nur ist jede Zelle klickbar und jede Zahl wird live nachgerechnet.'
+  },
+  's1.k': { en: 'Five stages', de: 'Fünf Etappen' },
+  's1.h': { en: 'From column B to column O', de: 'Von Spalte B bis Spalte O' },
+  's1.p1': {
+    en: 'The sheet uses the test graph and the trained weights. Click a stage — the table below dims everything else, and the formula panel explains what happens there.',
+    de: 'Das Sheet nutzt den Testgraphen und die trainierten Gewichte. Klicke eine Etappe — die Tabelle unten blendet alles andere aus, und das Formel-Panel erklärt, was dort passiert.'
+  },
+  's2.k': { en: 'The living sheet', de: 'Das lebende Sheet' },
+  's2.h': { en: 'Click any number', de: 'Klick jede beliebige Zahl' },
+  's2.p1': {
+    en: 'Every white cell knows where it comes from. Click one: the <b>formula panel</b> shows its exact computation with substituted numbers, the <b>graph</b> highlights which nodes feed it, and its <b>source cells</b> glow in the table.',
+    de: 'Jede weiße Zelle weiß, woher sie kommt. Klick eine an: Das <b>Formel-Panel</b> zeigt ihre exakte Berechnung mit eingesetzten Zahlen, der <b>Graph</b> markiert die Knoten, die sie speisen, und ihre <b>Quellzellen</b> leuchten in der Tabelle.'
+  },
+  's2.sheet': { en: 'Forward pass · test graph', de: 'Forward Pass · Testgraph' },
+  's2.formula': { en: 'Formula inspector', de: 'Formel-Inspektor' },
+  's2.clickcell': { en: 'Click a cell in the sheet …', de: 'Klick eine Zelle im Sheet an …' },
+  's2.graph': { en: 'Dependency view', de: 'Abhängigkeits-Ansicht' },
+  's2.leg.target': { en: 'cell’s node', de: 'Knoten der Zelle' },
+  's2.leg.dep': { en: 'feeds into it', de: 'fließt hinein' },
+  's2.weights': { en: 'Trained parameters (click to tweak)', de: 'Trainierte Parameter (zum Verstellen anklicken)' },
+  'w.l1': { en: 'Layer 1 · W self | W neigh | bias', de: 'Layer 1 · W self | W neigh | Bias' },
+  'w.l2': { en: 'Layer 2 · W self | W neigh | bias', de: 'Layer 2 · W self | W neigh | Bias' },
+  'w.clf': { en: 'Classifier · W | bias', de: 'Classifier · W | Bias' },
+  's3.k': { en: 'Weight playground', de: 'Gewichts-Spielwiese' },
+  's3.h': { en: 'Bend a weight, break a prediction', de: 'Verbieg ein Gewicht, kipp eine Vorhersage' },
+  's3.p1': {
+    en: 'Trained weights are a delicate equilibrium. Select any parameter in the weights panel above (click a number), then drag the slider: the whole sheet, the graph rings and the accuracy react instantly. How far can you push <b>W<sub>neigh</sub>⁽¹⁾[0,1] = 4.36</b> — the network’s strongest sensor — before predictions flip?',
+    de: 'Trainierte Gewichte sind ein empfindliches Gleichgewicht. Wähle oben im Gewichte-Panel einen Parameter (Zahl anklicken) und zieh am Slider: Das ganze Sheet, die Ringe im Graphen und die Accuracy reagieren sofort. Wie weit kannst du <b>W<sub>neigh</sub>⁽¹⁾[0,1] = 4,36</b> — den stärksten Sensor des Netzes — verbiegen, bevor Vorhersagen kippen?'
+  },
+  's3.panel': { en: 'Parameter editor', de: 'Parameter-Editor' },
+  's3.hint': { en: 'Tip: the slider spans value ± 6.0. Reset restores all trained weights.', de: 'Tipp: Der Slider umfasst Wert ± 6,0. Reset stellt alle trainierten Gewichte wieder her.' },
+  's3.acc': { en: 'Test accuracy', de: 'Test-Accuracy' },
+  's3.pred': { en: 'Predictions', de: 'Vorhersagen' },
+  's3.flips': { en: 'Flipped vs. trained', de: 'Gekippt ggü. trainiert' },
+  's4.k': { en: 'Challenge', de: 'Challenge' },
+  's4.h': { en: 'Could you fill the cell?', de: 'Könntest du die Zelle füllen?' },
+  's4.p1': {
+    en: 'Exam mode: we hide one cell of the sheet and offer three candidates. Use the formula — or your intuition about tanh ranges and means. (Computed from the current weights, so reset the playground first if things look odd.)',
+    de: 'Prüfungsmodus: Wir verstecken eine Zelle des Sheets und bieten drei Kandidaten an. Nutze die Formel — oder deine Intuition über tanh-Bereiche und Mittelwerte. (Berechnet aus den aktuellen Gewichten — setz die Spielwiese vorher zurück, falls etwas seltsam aussieht.)',
+  },
+  's4.panel': { en: 'Hidden cell', de: 'Versteckte Zelle' },
+  's4.streak': { en: 'Streak', de: 'Serie' },
+  's4.next': { en: 'New cell', de: 'Neue Zelle' },
+  's4.q': { en: 'What belongs in cell', de: 'Was gehört in Zelle' },
+  's4.right': { en: 'Correct! ', de: 'Richtig! ' },
+  's4.wrong': { en: 'Not quite — the highlighted value is correct.', de: 'Nicht ganz — der markierte Wert stimmt.' },
+  'st.in.t': { en: 'Input features', de: 'Input-Features' },
+  'st.in.x': { en: 'Columns A–B', de: 'Spalten A–B' },
+  'st.aggx.t': { en: 'Aggregate x', de: 'x aggregieren' },
+  'st.aggx.x': { en: 'Column C', de: 'Spalte C' },
+  'st.l1.t': { en: 'SAGE layer 1', de: 'SAGE-Layer 1' },
+  'st.l1.x': { en: 'Columns E–F', de: 'Spalten E–F' },
+  'st.aggh.t': { en: 'Aggregate h¹', de: 'h¹ aggregieren' },
+  'st.aggh.x': { en: 'Columns G–H', de: 'Spalten G–H' },
+  'st.l2.t': { en: 'SAGE layer 2', de: 'SAGE-Layer 2' },
+  'st.l2.x': { en: 'Columns J–K', de: 'Spalten J–K' },
+  'st.clf.t': { en: 'Classifier', de: 'Classifier' },
+  'st.clf.x': { en: 'Columns M–O', de: 'Spalten M–O' },
+  'st.in.p': { en: 'Column A names the node, column B holds its raw 1-dimensional feature x. This is all the model knows about a node before any neighbours speak. (Aufgabe 3)', de: 'Spalte A benennt den Knoten, Spalte B enthält sein rohes 1-dimensionales Feature x. Mehr weiß das Modell über einen Knoten nicht, bevor die Nachbarn sprechen. (Aufgabe 3)' },
+  'st.aggx.p': { en: 'Column C is the mean of the neighbours’ B-values: C(i) = mean of x over N(i). Note: the node itself stays out. Check node 0: its only neighbour is 1, so C = 0.9. (Aufgabe 3)', de: 'Spalte C ist der Mittelwert der B-Werte der Nachbarn: C(i) = Mittel von x über N(i). Wichtig: Der Knoten selbst bleibt draußen. Prüf Knoten 0: einziger Nachbar ist 1, also C = 0,9. (Aufgabe 3)' },
+  'st.l1.p': { en: 'Layer 1 maps 1 → 2 dimensions: z = x·W_self + C·W_neigh + b, then E,F = tanh(z). Self and neighbour paths have separate weights. tanh keeps every entry in (−1, 1). (Aufgabe 4)', de: 'Layer 1 bildet 1 → 2 Dimensionen ab: z = x·W_self + C·W_neigh + b, dann E,F = tanh(z). Self- und Nachbar-Pfad haben getrennte Gewichte. tanh hält jeden Eintrag in (−1, 1). (Aufgabe 4)' },
+  'st.aggh.p': { en: 'Same aggregation as C, one level up: G,H(i) = mean of the neighbours’ layer-1 embeddings (E,F). Through these means, information from 2 hops away sneaks into the next layer. (Aufgabe 5)', de: 'Dieselbe Aggregation wie C, eine Ebene höher: G,H(i) = Mittel der Layer-1-Embeddings (E,F) der Nachbarn. Über diese Mittelwerte schleicht sich Information aus 2 Hops Entfernung in den nächsten Layer. (Aufgabe 5)' },
+  'st.l2.p': { en: 'Layer 2 maps 2 → 2 dimensions with two 2×2 matrices: z = h¹·W_self + (G,H)·W_neigh + b, then J,K = tanh(z). These are the final node embeddings — the ones chapter 05 visualises during training. (Aufgabe 6)', de: 'Layer 2 bildet 2 → 2 Dimensionen mit zwei 2×2-Matrizen ab: z = h¹·W_self + (G,H)·W_neigh + b, dann J,K = tanh(z). Das sind die finalen Node-Embeddings — die, die Kapitel 05 beim Training visualisiert. (Aufgabe 6)' },
+  'st.clf.p': { en: 'A plain linear layer turns each embedding into two logits: M,N = h²·W + b. No tanh here! Column O picks the larger logit: argmax → class. All six predictions match y_test. (Aufgabe 7)', de: 'Ein schlichter Linear-Layer macht aus jedem Embedding zwei Logits: M,N = h²·W + b. Hier kein tanh! Spalte O wählt den größeren Logit: argmax → Klasse. Alle sechs Vorhersagen treffen y_test. (Aufgabe 7)' },
+  'q.title': { en: 'Self-check · Chapter 03', de: 'Selbsttest · Kapitel 03' }
+};
+Nav.init('03', PAGE_I18N);
+
+const G = GNN, TG = G.TEST_GRAPH, adj = G.neighbors(TG);
+let P = G.cloneParams(G.PDF_PARAMS);
+let F = G.forward(TG, P);
+const F0 = G.forward(TG, G.PDF_PARAMS);
+
+const STAGES = [
+  { id: 'in',   cols: ['B'],            eq: 'B(i) = x<sub>i</sub>' },
+  { id: 'aggx', cols: ['C'],            eq: 'C(i) = <span class="fn">mean<sub>j∈N(i)</sub> B(j)</span>' },
+  { id: 'l1',   cols: ['E', 'F'],       eq: '[E,F](i) = tanh( <span class="fs">B(i)·W<sub>self</sub>⁽¹⁾</span> + <span class="fn">C(i)·W<sub>neigh</sub>⁽¹⁾</span> + <span class="fb">b⁽¹⁾</span> )' },
+  { id: 'aggh', cols: ['G', 'H'],       eq: '[G,H](i) = <span class="fn">mean<sub>j∈N(i)</sub> [E,F](j)</span>' },
+  { id: 'l2',   cols: ['J', 'K'],       eq: '[J,K](i) = tanh( <span class="fs">[E,F](i)·W<sub>self</sub>⁽²⁾</span> + <span class="fn">[G,H](i)·W<sub>neigh</sub>⁽²⁾</span> + <span class="fb">b⁽²⁾</span> )' },
+  { id: 'clf',  cols: ['M', 'N', 'O'],  eq: '[M,N](i) = [J,K](i)·W<sub>c</sub> + b<sub>c</sub> &nbsp;&nbsp;·&nbsp;&nbsp; O(i) = argmax' }
+];
+const AUFG = { in: 'Aufgabe 3', aggx: 'Aufgabe 3', l1: 'Aufgabe 4', aggh: 'Aufgabe 5', l2: 'Aufgabe 6', clf: 'Aufgabe 7' };
+let stage = 1;
+let selCell = null; // {col, i}
+
+/* ---------- graph ---------- */
+let fpView;
+function buildGraph(targetI, deps) {
+  fpView = GraphView(document.getElementById('fpGraph'), TG, {
+    h: 260,
+    nodeFill: i => i === targetI ? '#E63312' : (deps && deps.has(i) ? '#FCE9E4' : Scale.feature(TG.x[i])),
+    nodeTextColor: i => i === targetI ? '#fff' : (deps && deps.has(i) ? '#0B0B0C' : Scale.featureText(TG.x[i])),
+    nodeRing: i => Scale.cls(F.pred[i]),
+    nodeSub: i => 'ŷ=' + F.pred[i]
+  });
+}
+buildGraph(null, null);
+
+/* ---------- sheet ---------- */
+const COLS = ['B', 'C', 'E', 'F', 'G', 'H', 'J', 'K', 'M', 'N', 'O'];
+function cellVal(col, i) {
+  switch (col) {
+    case 'B': return TG.x[i].toFixed(1);
+    case 'C': return G.fmt(F.aggX[i]);
+    case 'E': return G.fmt(F.h1[i][0]); case 'F': return G.fmt(F.h1[i][1]);
+    case 'G': return G.fmt(F.aggH1[i][0]); case 'H': return G.fmt(F.aggH1[i][1]);
+    case 'J': return G.fmt(F.h2[i][0]); case 'K': return G.fmt(F.h2[i][1]);
+    case 'M': return G.fmt(F.logits[i][0]); case 'N': return G.fmt(F.logits[i][1]);
+    case 'O': return 'Class ' + F.pred[i];
+  }
+}
+function stageOf(col) { return STAGES.find(s => s.cols.includes(col)); }
+function depsOf(col, i) {
+  // returns {cells:[[col,i]...], nodes:Set}
+  const nb = adj[i];
+  switch (col) {
+    case 'B': return { cells: [], nodes: new Set([i]) };
+    case 'C': return { cells: nb.map(j => ['B', j]), nodes: new Set(nb) };
+    case 'E': case 'F': return { cells: [['B', i], ['C', i]], nodes: new Set([i, ...nb]) };
+    case 'G': case 'H': return { cells: nb.flatMap(j => [['E', j], ['F', j]]), nodes: new Set(nb) };
+    case 'J': case 'K': return { cells: [['E', i], ['F', i], ['G', i], ['H', i]], nodes: new Set([i, ...nb]) };
+    case 'M': case 'N': return { cells: [['J', i], ['K', i]], nodes: new Set([i]) };
+    case 'O': return { cells: [['M', i], ['N', i]], nodes: new Set([i]) };
+  }
+}
+function buildSheet() {
+  const t = document.getElementById('sheet');
+  t.innerHTML = '';
+  // letter row
+  const letters = el('tr', null, el('th', null, 'A'));
+  COLS.forEach(c => letters.append(el('th', null, c)));
+  t.append(letters);
+  // band row
+  const band = el('tr', null, el('td', { class: 'empty' }));
+  const bands = [
+    ['B', 1, '#6B6B66', { en: 'input', de: 'Input' }],
+    ['C', 1, '#6B6B66', { en: 'agg', de: 'Agg' }],
+    ['E', 2, '#2E6B34', { en: 'SAGE Conv Layer 1', de: 'SAGE Conv Layer 1' }],
+    ['G', 4, '#1F4FA8', { en: 'SAGE Conv Layer 2', de: 'SAGE Conv Layer 2' }],
+    ['M', 3, '#C2510A', { en: 'Classifier', de: 'Classifier' }]
+  ];
+  bands.forEach(([c0, span, color, label]) => {
+    band.append(el('td', { class: 'stagehead', colspan: span, style: 'background:' + color }, label[I18n.lang]));
+  });
+  t.append(band);
+  const activeCols = STAGES[stage].cols;
+  const depCells = selCell ? depsOf(selCell.col, selCell.i).cells.map(([c, i]) => c + i) : [];
+  for (let i = 0; i < 6; i++) {
+    const tr = el('tr', null, el('td', { class: 'lab' }, 'Node ' + i));
+    COLS.forEach(c => {
+      const cls = ['clickable'];
+      if (!activeCols.includes(c)) cls.push('fade');
+      if (selCell && selCell.col === c && selCell.i === i) cls.push('sel');
+      else if (depCells.includes(c + i)) cls.push('dep');
+      const td = el('td', { class: cls.join(' '), onclick: () => selectCell(c, i) }, cellVal(c, i));
+      tr.append(td);
+    });
+    t.append(tr);
+  }
+  document.getElementById('modBadge').innerHTML = isModified() ? '<span class="wmod">⚠ weights modified</span>' : '';
+}
+function isModified() {
+  return JSON.stringify(P) !== JSON.stringify(G.PDF_PARAMS);
+}
+
+/* ---------- formula inspector ---------- */
+function selectCell(col, i) {
+  selCell = { col, i };
+  const st = stageOf(col);
+  stage = STAGES.indexOf(st);
+  renderStageBar(); renderStageInfo();
+  buildSheet();
+  const d = depsOf(col, i);
+  buildGraph(i, d.nodes);
+  const box = document.getElementById('formulaBox');
+  const nb = adj[i];
+  const dIdx = { E: 0, F: 1, G: 0, H: 1, J: 0, K: 1, M: 0, N: 1 }[col];
+  let html = `<p class="smallcaps" style="margin:0 0 8px">${col}${i + 9} · Node ${i}</p>`;
+  const f = v => G.fmt(v);
+  if (col === 'B') {
+    html += `<div class="formula">B = x<sub>${i}</sub> = <span class="fr">${TG.x[i].toFixed(1)}</span></div>`;
+  } else if (col === 'C') {
+    html += `<div class="formula">C = <span class="fn">mean(${nb.map(j => 'x' + j).join(', ')})</span> = (${nb.map(j => TG.x[j].toFixed(1)).join(' + ')}) / ${nb.length} = <span class="fr">${f(F.aggX[i])}</span></div>`;
+  } else if (col === 'E' || col === 'F') {
+    const z = TG.x[i] * P.W1s[0][dIdx] + F.aggX[i] * P.W1n[0][dIdx] + P.b1[dIdx];
+    html += `<div class="formula">z = <span class="fs">${TG.x[i].toFixed(1)} · ${f(P.W1s[0][dIdx])}</span> <span class="op">+</span> <span class="fn">${f(F.aggX[i])} · ${f(P.W1n[0][dIdx])}</span> <span class="op">+</span> <span class="fb">${f(P.b1[dIdx])}</span> = ${f(z)}<br>${col} = tanh(${f(z)}) = <span class="fr">${f(F.h1[i][dIdx])}</span></div>`;
+  } else if (col === 'G' || col === 'H') {
+    const src = col === 'G' ? 'E' : 'H' === col ? 'F' : 'E';
+    html += `<div class="formula">${col} = <span class="fn">mean(${nb.map(j => src + (j + 9)).join(', ')})</span> = (${nb.map(j => f(F.h1[j][dIdx])).join(' + ')}) / ${nb.length} = <span class="fr">${f(F.aggH1[i][dIdx])}</span></div>`;
+  } else if (col === 'J' || col === 'K') {
+    const zs = F.h1[i][0] * P.W2s[0][dIdx] + F.h1[i][1] * P.W2s[1][dIdx];
+    const zn = F.aggH1[i][0] * P.W2n[0][dIdx] + F.aggH1[i][1] * P.W2n[1][dIdx];
+    const z = zs + zn + P.b2[dIdx];
+    html += `<div class="formula">z = <span class="fs">(${f(F.h1[i][0])}·${f(P.W2s[0][dIdx])} + ${f(F.h1[i][1])}·${f(P.W2s[1][dIdx])})</span><br>&nbsp;&nbsp;<span class="op">+</span> <span class="fn">(${f(F.aggH1[i][0])}·${f(P.W2n[0][dIdx])} + ${f(F.aggH1[i][1])}·${f(P.W2n[1][dIdx])})</span><br>&nbsp;&nbsp;<span class="op">+</span> <span class="fb">${f(P.b2[dIdx])}</span> = ${f(z)}<br>${col} = tanh(${f(z)}) = <span class="fr">${f(F.h2[i][dIdx])}</span></div>`;
+  } else if (col === 'M' || col === 'N') {
+    const l = F.h2[i][0] * P.Wc[0][dIdx] + F.h2[i][1] * P.Wc[1][dIdx] + P.bc[dIdx];
+    html += `<div class="formula">${col} = ${f(F.h2[i][0])}·${f(P.Wc[0][dIdx])} <span class="op">+</span> ${f(F.h2[i][1])}·${f(P.Wc[1][dIdx])} <span class="op">+</span> <span class="fb">${f(P.bc[dIdx])}</span> = <span class="fr">${f(l)}</span> <span class="op">(no tanh!)</span></div>`;
+  } else if (col === 'O') {
+    html += `<div class="formula">O = argmax(${f(F.logits[i][0])}, ${f(F.logits[i][1])}) = <span class="fr">Class ${F.pred[i]}</span>${F.pred[i] === TG.y[i] ? ' <span style="color:#0E7A3C">✓ = y</span>' : ' <span style="color:#E63312">✗ ≠ y=' + TG.y[i] + '</span>'}</div>`;
+  }
+  box.innerHTML = html;
+}
+
+/* ---------- stage bar ---------- */
+function renderStageBar() {
+  const bar = document.getElementById('stageBar');
+  bar.innerHTML = '';
+  STAGES.forEach((s, idx) => {
+    const b = el('button', { class: idx === stage ? 'on' : idx < stage ? 'done' : '', onclick: () => { stage = idx; selCell = null; renderStageBar(); renderStageInfo(); buildSheet(); buildGraph(null, null); document.getElementById('formulaBox').innerHTML = '<p class="note" style="margin:0">' + I18n.t('s2.clickcell') + '</p>'; } },
+      el('span', { class: 'sl' }, I18n.t('st.' + s.id + '.x')),
+      el('span', { class: 'st' }, I18n.t('st.' + s.id + '.t')));
+    bar.append(b);
+  });
+}
+function renderStageInfo() {
+  const s = STAGES[stage];
+  document.getElementById('stageTitle').textContent = I18n.t('st.' + s.id + '.t') + ' — ' + I18n.t('st.' + s.id + '.x');
+  document.getElementById('stageAufg').textContent = AUFG[s.id];
+  document.getElementById('stageText').textContent = I18n.t('st.' + s.id + '.p');
+  document.getElementById('stageEq').innerHTML = s.eq;
+}
+
+/* ---------- weights panel ---------- */
+let selW = null; // {key, i, j, label}
+function wLabel(key, i, j) {
+  const names = { W1s: 'W self⁽¹⁾', W1n: 'W neigh⁽¹⁾', b1: 'b⁽¹⁾', W2s: 'W self⁽²⁾', W2n: 'W neigh⁽²⁾', b2: 'b⁽²⁾', Wc: 'W clf', bc: 'b clf' };
+  return `${names[key]}[${j === undefined ? i : i + ',' + j}]`;
+}
+function buildWeights() {
+  const box = document.getElementById('weightsBox');
+  box.innerHTML = '';
+  const groups = [
+    ['w.l1', [['W1s'], ['W1n'], ['b1']]],
+    ['w.l2', [['W2s'], ['W2n'], ['b2']]],
+    ['w.clf', [['Wc'], ['bc']]]
+  ];
+  groups.forEach(([labKey, keys]) => {
+    const wrap = el('div', { style: 'margin-bottom:12px' });
+    wrap.append(el('p', { class: 'smallcaps', style: 'margin:0 0 4px' }, I18n.t(labKey)));
+    const row = el('div', { style: 'display:flex;gap:8px;flex-wrap:wrap;align-items:flex-start' });
+    keys.forEach(([key]) => {
+      const p = P[key];
+      const tbl = el('table', { class: 'wtable' });
+      if (Array.isArray(p[0])) {
+        p.forEach((r, i) => {
+          const tr = el('tr');
+          r.forEach((v, j) => tr.append(makeWCell(key, i, j, v)));
+          tbl.append(tr);
+        });
+      } else {
+        const tr = el('tr');
+        p.forEach((v, i) => tr.append(makeWCell(key, i, undefined, v)));
+        tbl.append(tr);
+      }
+      row.append(tbl);
+    });
+    wrap.append(row);
+    box.append(wrap);
+  });
+}
+function makeWCell(key, i, j, v) {
+  const isSel = selW && selW.key === key && selW.i === i && selW.j === j;
+  const base = j === undefined ? G.PDF_PARAMS[key][i] : G.PDF_PARAMS[key][i][j];
+  const changed = Math.abs(v - base) > 1e-9;
+  const td = el('td', { class: isSel ? 'wsel' : '', style: changed && !isSel ? 'color:var(--red);font-weight:700' : '' }, G.fmt(v));
+  td.addEventListener('click', () => { selW = { key, i, j }; syncWCtl(); buildWeights(); });
+  return td;
+}
+function syncWCtl() {
+  const s = document.getElementById('wSlider');
+  if (!selW) { s.disabled = true; return; }
+  const v = selW.j === undefined ? P[selW.key][selW.i] : P[selW.key][selW.i][selW.j];
+  const base = selW.j === undefined ? G.PDF_PARAMS[selW.key][selW.i] : G.PDF_PARAMS[selW.key][selW.i][selW.j];
+  s.disabled = false;
+  s.min = Math.round((base - 6) * 100); s.max = Math.round((base + 6) * 100);
+  s.value = Math.round(v * 100);
+  document.getElementById('wName').textContent = wLabel(selW.key, selW.i, selW.j);
+  document.getElementById('wVal').textContent = G.fmt(v);
+}
+document.getElementById('wSlider').addEventListener('input', e => {
+  if (!selW) return;
+  const v = e.target.value / 100;
+  if (selW.j === undefined) P[selW.key][selW.i] = v; else P[selW.key][selW.i][selW.j] = v;
+  document.getElementById('wVal').textContent = G.fmt(v);
+  recompute();
+});
+document.getElementById('wReset').addEventListener('click', () => {
+  P = G.cloneParams(G.PDF_PARAMS);
+  recompute(); syncWCtl();
+});
+function recompute() {
+  F = G.forward(TG, P);
+  buildSheet(); buildWeights();
+  if (selCell) selectCell(selCell.col, selCell.i); else buildGraph(null, null);
+  const acc = F.pred.filter((p, i) => p === TG.y[i]).length;
+  document.getElementById('wAcc').textContent = acc + '/6';
+  document.getElementById('wPred').textContent = F.pred.join(' ');
+  document.getElementById('wFlips').textContent = F.pred.filter((p, i) => p !== F0.pred[i]).length;
+}
+
+/* ---------- challenge ---------- */
+let streak = 0;
+function newChallenge() {
+  const box = document.getElementById('challengeBox');
+  box.innerHTML = '';
+  const numCols = ['C', 'E', 'F', 'G', 'H', 'J', 'K', 'M', 'N'];
+  const col = numCols[Math.floor(Math.random() * numCols.length)];
+  const i = Math.floor(Math.random() * 6);
+  const correct = cellVal(col, i);
+  const cv = parseFloat(correct);
+  const cands = new Set([correct]);
+  while (cands.size < 3) {
+    const mode = Math.random();
+    let v;
+    if (mode < 0.4) v = -cv + (Math.random() - 0.5) * 0.1;          // sign flip
+    else if (mode < 0.7) v = cv + (Math.random() < 0.5 ? -1 : 1) * (0.15 + Math.random() * 0.6);
+    else v = cv * (0.3 + Math.random() * 1.4) + (Math.random() - 0.5) * 0.2;
+    if (['E', 'F', 'J', 'K'].includes(col)) v = Math.max(-0.9999, Math.min(0.9999, v)); // stay in tanh range
+    const s = G.fmt(v);
+    if (s !== correct) cands.add(s);
+  }
+  const opts = [...cands].sort(() => Math.random() - 0.5);
+  box.append(el('p', { style: 'margin:0 0 10px;font-size:14.5px' },
+    I18n.t('s4.q') + ' ', el('b', { style: 'font-family:var(--mono);background:var(--red);color:#fff;padding:2px 8px' }, `${col}${i + 9}`),
+    ` (${I18n.t('ui.node')} ${i}, ${I18n.t('st.' + stageOf(col).id + '.t')})?`));
+  const orow = el('div');
+  let done = false;
+  opts.forEach(o => {
+    const b = el('span', { class: 'copt' }, o);
+    b.addEventListener('click', () => {
+      if (done) return; done = true;
+      if (o === correct) { b.classList.add('ok'); streak++; }
+      else {
+        b.classList.add('no'); streak = 0;
+        orow.querySelectorAll('.copt').forEach(x => { if (x.textContent === correct) x.classList.add('ok'); });
+      }
+      document.getElementById('chStreak').textContent = streak;
+      box.append(el('p', { class: 'note', style: 'margin:10px 0 0' },
+        (o === correct ? I18n.t('s4.right') : I18n.t('s4.wrong')) + ' '),
+        el('div', { class: 'btnrow', style: 'margin-top:10px' },
+          el('button', { class: 'btn primary', onclick: newChallenge }, I18n.t('s4.next'))));
+      selectCell(col, i); // show the formula as explanation
+    });
+    orow.append(b);
+  });
+  box.append(orow);
+}
+newChallenge();
+
+/* ---------- quiz ---------- */
+const QUESTIONS = [
+  {
+    q: { en: 'Cell C for node 3 contains 0.75. Which computation produced it?', de: 'Zelle C für Knoten 3 enthält 0,75. Welche Rechnung erzeugt sie?' },
+    opts: [
+      { en: '(0.9 + 0.6) / 2 — mean of neighbours 2 and 4', de: '(0,9 + 0,6) / 2 — Mittel der Nachbarn 2 und 4' },
+      { en: '(0.1 + 0.9 + 0.6) / 3 — mean including node 3 itself', de: '(0,1 + 0,9 + 0,6) / 3 — Mittel inklusive Knoten 3' },
+      { en: '0.9 · 0.6 + 0.1 — weighted product', de: '0,9 · 0,6 + 0,1 — gewichtetes Produkt' }
+    ],
+    correct: 0,
+    expl: { en: 'N(3) = {2, 4} with x = 0.9 and 0.6. The self node never enters the mean in our SAGEConv.', de: 'N(3) = {2, 4} mit x = 0,9 und 0,6. Der Self-Knoten geht in unserem SAGEConv nie ins Mittel ein.' }
+  },
+  {
+    q: { en: 'Why do all values in columns E, F, J, K lie strictly between −1 and 1?', de: 'Warum liegen alle Werte in den Spalten E, F, J, K strikt zwischen −1 und 1?' },
+    opts: [
+      { en: 'The weights are small', de: 'Die Gewichte sind klein' },
+      { en: 'They are outputs of tanh', de: 'Sie sind Ausgaben von tanh' },
+      { en: 'The features are normalised', de: 'Die Features sind normalisiert' }
+    ],
+    correct: 1,
+    expl: { en: 'tanh: ℝ → (−1, 1). Columns M, N have no tanh — that’s why logits like −4.148 appear there.', de: 'tanh: ℝ → (−1, 1). Spalten M, N haben kein tanh — deshalb stehen dort Logits wie −4,148.' }
+  },
+  {
+    q: { en: 'Node 4’s logits are M = 3.44, N = −3.46. What does the model predict, and is it right?', de: 'Knoten 4 hat die Logits M = 3,44, N = −3,46. Was sagt das Modell vorher, und stimmt es?' },
+    opts: [
+      { en: 'Class 1 — wrong', de: 'Klasse 1 — falsch' },
+      { en: 'Class 0 — correct (y₄ = 0)', de: 'Klasse 0 — korrekt (y₄ = 0)' },
+      { en: 'Class 0 — wrong (y₄ = 1)', de: 'Klasse 0 — falsch (y₄ = 1)' }
+    ],
+    correct: 1,
+    expl: { en: 'argmax(3.44, −3.46) → index 0. And y_test = [0,1,1,0,0,1], so node 4 is truly class 0. ✓', de: 'argmax(3,44, −3,46) → Index 0. Und y_test = [0,1,1,0,0,1], Knoten 4 ist wirklich Klasse 0. ✓' }
+  },
+  {
+    q: { en: 'Which cells from other nodes does J9 (node 0, layer 2, dim 0) directly depend on?', de: 'Von welchen Zellen anderer Knoten hängt J9 (Knoten 0, Layer 2, Dim 0) direkt ab?' },
+    opts: [
+      { en: 'None — layer 2 only uses node 0’s own values', de: 'Keinen — Layer 2 nutzt nur Knoten 0s eigene Werte' },
+      { en: 'E10, F10 via the aggregate columns G9, H9 (node 1 is 0’s only neighbour)', de: 'E10, F10 über die Aggregat-Spalten G9, H9 (Knoten 1 ist 0s einziger Nachbar)' },
+      { en: 'All E/F cells of all nodes', de: 'Alle E/F-Zellen aller Knoten' }
+    ],
+    correct: 1,
+    expl: { en: 'J = tanh(h¹·W_self + (G,H)·W_neigh + b), and G9,H9 = mean over N(0) = {1} of (E,F). Click J9 above and watch E10/F10 glow.', de: 'J = tanh(h¹·W_self + (G,H)·W_neigh + b), und G9,H9 = Mittel über N(0) = {1} von (E,F). Klick oben J9 an und sieh E10/F10 leuchten.' }
+  }
+];
+Quiz.mount(document.getElementById('quiz'), QUESTIONS, I18n.t('q.title'));
+
+/* ---------- boot ---------- */
+renderStageBar(); renderStageInfo(); buildSheet(); buildWeights(); recompute();
+window.addEventListener('langchange', () => {
+  renderStageBar(); renderStageInfo(); buildSheet(); buildWeights();
+  if (selCell) selectCell(selCell.col, selCell.i);
+});
+</script>
+</body>
+</html>

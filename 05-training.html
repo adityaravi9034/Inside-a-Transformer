@@ -1,0 +1,367 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>05 · Training — GNN Explorer</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;700;800;900&family=IBM+Plex+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="assets/style.css">
+<link rel="icon" type="image/svg+xml" href="assets/favicon.svg">
+<style>
+.lchip{display:inline-flex;align-items:center;gap:6px;font:500 11px var(--mono)}
+.lchip i{width:18px;height:3px;display:inline-block}
+#scrub{width:100%}
+.miss{font-weight:700;color:var(--red)}
+</style>
+</head>
+<body>
+<main>
+  <p class="crumb"><b>05</b><span data-i18n="crumb"></span></p>
+  <div class="pagehead">
+    <div class="bignum">05</div>
+    <h1 data-i18n="h1"></h1>
+    <p class="lead" data-i18n-html="lead"></p>
+  </div>
+
+  <!-- 1 · setup -->
+  <section class="sec first">
+    <p class="kicker"><span class="No">1</span><span data-i18n="s1.k"></span></p>
+    <div class="aufgabe">Aufgabe 10</div>
+    <h2 data-i18n="s1.h"></h2>
+    <p data-i18n-html="s1.p1"></p>
+    <pre class="code light" style="max-width:760px">model     = GCN()
+criterion = torch.nn.CrossEntropyLoss()        <span class="c"># loss on logits</span>
+optimizer = torch.optim.Adam(model.parameters(), lr=0.1)
+
+<span class="k">def</span> <span class="n">train</span>(data):
+    optimizer.zero_grad()                      <span class="c"># clear gradients</span>
+    out, h, _ = model(data.x, data.edge_index) <span class="c"># forward pass (full graph)</span>
+    loss = criterion(out, data.y)              <span class="c"># compute the loss</span>
+    loss.backward()                            <span class="c"># derive gradients</span>
+    optimizer.step()                           <span class="c"># update parameters</span>
+    <span class="k">return</span> loss, h, out</pre>
+  </section>
+
+  <!-- 2 · live lab -->
+  <section class="sec">
+    <p class="kicker"><span class="No">2</span><span data-i18n="s2.k"></span></p>
+    <h2 data-i18n="s2.h"></h2>
+    <p data-i18n-html="s2.p1"></p>
+
+    <div class="panel">
+      <div class="panel-h"><span class="dot"></span><span data-i18n="s2.controls"></span>
+        <span class="right">
+          <span class="smallcaps" id="epochLab"></span>
+        </span>
+      </div>
+      <div class="panel-b">
+        <div class="btnrow">
+          <button class="btn primary" id="bStep1">+1</button>
+          <button class="btn primary" id="bStep10">+10</button>
+          <button class="btn red" id="bRun" data-i18n="ui.play"></button>
+          <button class="btn" id="bReset" data-i18n="ui.reset"></button>
+          <span style="flex:1"></span>
+          <label class="ctl">lr
+            <span class="seg" id="lrSeg">
+              <button data-lr="0.01">0.01</button>
+              <button data-lr="0.05">0.05</button>
+              <button class="on" data-lr="0.1">0.1</button>
+              <button data-lr="0.3">0.3</button>
+            </span>
+          </label>
+          <label class="ctl">seed
+            <input type="number" id="seedIn" value="1" min="0" max="9999" style="width:70px;font:600 12px var(--mono);padding:5px;border:1px solid var(--line)">
+            <button class="btn ghost" id="seedDice">🎲</button>
+          </label>
+        </div>
+        <div style="margin-top:14px">
+          <input type="range" id="scrub" min="0" max="0" value="0">
+          <p class="note" style="margin:4px 0 0" data-i18n="s2.scrub"></p>
+        </div>
+      </div>
+    </div>
+
+    <div class="statline" style="margin-top:18px">
+      <div class="stat"><span class="k" data-i18n="ui.epoch"></span><span class="v" id="stEpoch">0</span></div>
+      <div class="stat"><span class="k" data-i18n="ui.trainloss"></span><span class="v" id="stTrain">–</span></div>
+      <div class="stat"><span class="k" data-i18n="ui.testloss"></span><span class="v red" id="stTest">–</span></div>
+      <div class="stat"><span class="k" data-i18n="ui.trainacc"></span><span class="v" id="stTrAcc">–</span></div>
+      <div class="stat"><span class="k" data-i18n="ui.testacc"></span><span class="v" id="stTeAcc">–</span></div>
+    </div>
+
+    <div class="grid c2" style="margin-top:18px">
+      <div class="panel">
+        <div class="panel-h"><span class="dot"></span><span data-i18n="s2.losses"></span>
+          <span class="right">
+            <span class="lchip"><i style="background:#0B0B0C"></i><span data-i18n="ui.trainloss"></span></span>
+            <span class="lchip"><i style="background:#E63312"></i><span data-i18n="ui.testloss"></span></span>
+            <label class="ctl" style="margin-left:8px"><input type="checkbox" id="logScale" checked> log</label>
+          </span>
+        </div>
+        <div class="panel-b"><svg id="lossChart" style="width:100%"></svg></div>
+      </div>
+      <div class="panel">
+        <div class="panel-h"><span class="dot"></span><span data-i18n="s2.emb"></span>
+          <span class="right">
+            <span class="seg" id="embPick">
+              <button data-e="1a">1a</button>
+              <button data-e="1b">1b</button>
+              <button data-e="2a">2a</button>
+              <button class="on" data-e="2b">2b</button>
+            </span>
+            <span class="seg" id="setPick" style="margin-left:6px">
+              <button class="on" data-s="train" data-i18n="s2.train"></button>
+              <button data-s="test" data-i18n="s2.test"></button>
+            </span>
+          </span>
+        </div>
+        <div class="panel-b">
+          <svg id="embPlot" style="width:100%"></svg>
+          <p class="note" id="embNote" style="margin:8px 0 0"></p>
+        </div>
+      </div>
+    </div>
+
+    <div class="grid c2" style="margin-top:18px">
+      <div class="panel">
+        <div class="panel-h"><span data-i18n="s2.predtr"></span><span class="right" id="trAccBadge"></span></div>
+        <div class="panel-b"><svg id="gTrain" style="width:100%"></svg></div>
+      </div>
+      <div class="panel">
+        <div class="panel-h"><span data-i18n="s2.predte"></span><span class="right" id="teAccBadge"></span></div>
+        <div class="panel-b"><svg id="gTest" style="width:100%"></svg>
+          <div class="legend">
+            <span><i style="background:#fff;border-color:#1F5EDC;border-width:3px"></i><span data-i18n="s2.leg.p0"></span></span>
+            <span><i style="background:#fff;border-color:#E63312;border-width:3px"></i><span data-i18n="s2.leg.p1"></span></span>
+            <span><span class="miss">✗</span> <span data-i18n="s2.leg.miss"></span></span>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 3 · loss discussion -->
+  <section class="sec">
+    <p class="kicker"><span class="No">3</span><span data-i18n="s3.k"></span></p>
+    <h2 data-i18n="s3.h"></h2>
+    <div class="grid c2">
+      <div><p data-i18n-html="s3.p1"></p></div>
+      <div><p data-i18n-html="s3.p2"></p></div>
+    </div>
+  </section>
+
+  <!-- quiz -->
+  <section class="sec">
+    <p class="kicker"><span class="No">4</span><span data-i18n="ui.quiz"></span></p>
+    <div id="quiz"></div>
+  </section>
+</main>
+
+<script src="assets/gnn-core.js"></script>
+<script src="assets/app.js"></script>
+<script>
+const PAGE_I18N = {
+  'crumb': { en: 'Chapter 05 · Training', de: 'Kapitel 05 · Training' },
+  'h1': { en: 'Watch the network learn', de: 'Sieh dem Netz beim Lernen zu' },
+  'lead': {
+    en: 'Aufgabe 10 trains the model with Adam and CrossEntropyLoss and plots everything. Here the <b>same model trains live in your browser</b> — scrub through epochs, change the learning rate, break it on purpose.',
+    de: 'Aufgabe 10 trainiert das Modell mit Adam und CrossEntropyLoss und plottet alles. Hier trainiert <b>dasselbe Modell live im Browser</b> — spul durch die Epochen, ändere die Lernrate, mach es absichtlich kaputt.'
+  },
+  's1.k': { en: 'The loop', de: 'Die Schleife' },
+  's1.h': { en: 'Forward · loss · backward · step', de: 'Forward · Loss · Backward · Step' },
+  's1.p1': {
+    en: 'One epoch = one full-graph forward pass, one CrossEntropy loss over <b>all 8 training nodes</b>, one gradient step. After every epoch the notebook also evaluates the test graph — without updating weights on it. That’s the code (verbatim); below it runs for real.',
+    de: 'Eine Epoche = ein Forward Pass über den ganzen Graphen, ein CrossEntropy-Loss über <b>alle 8 Trainingsknoten</b>, ein Gradientenschritt. Nach jeder Epoche wertet das Notebook zusätzlich den Testgraphen aus — ohne dort Gewichte zu ändern. Das ist der Code (wörtlich); darunter läuft er in echt.'
+  },
+  's2.k': { en: 'Live lab', de: 'Live-Labor' },
+  's2.h': { en: 'Your training run', de: 'Dein Trainingslauf' },
+  's2.p1': {
+    en: 'Defaults mirror the sheet: Adam, lr = 0.1, 100 epochs (Run stops there; keep stepping if you like). The PDF’s torch seed 1234 isn’t reproducible in JavaScript, so each seed here gives its own — equally instructive — run.',
+    de: 'Die Voreinstellungen spiegeln den Zettel: Adam, lr = 0,1, 100 Epochen (Run stoppt dort; weiterklicken erlaubt). Der torch-Seed 1234 des PDFs ist in JavaScript nicht reproduzierbar, also liefert jeder Seed hier seinen eigenen — genauso lehrreichen — Lauf.'
+  },
+  's2.controls': { en: 'Optimizer controls', de: 'Optimizer-Steuerung' },
+  's2.scrub': { en: 'Time machine: drag to replay any epoch (weights are stored per epoch).', de: 'Zeitmaschine: Zieh den Regler, um jede Epoche abzuspielen (Gewichte werden pro Epoche gespeichert).' },
+  's2.losses': { en: 'Loss curves', de: 'Loss-Kurven' },
+  's2.emb': { en: 'Embedding space', de: 'Embedding-Raum' },
+  's2.train': { en: 'train', de: 'Train' },
+  's2.test': { en: 'test', de: 'Test' },
+  's2.embnote.2b': { en: 'h2b with the classifier’s decision boundary (dashed). Fill = true class. ✗-ring = currently misclassified.', de: 'h2b mit der Decision Boundary des Classifiers (gestrichelt). Füllung = wahre Klasse. ✗-Ring = aktuell falsch klassifiziert.' },
+  's2.embnote.other': { en: 'Intermediate embedding — the boundary lives only in the final h2b space.', de: 'Zwischen-Embedding — die Boundary existiert nur im finalen h2b-Raum.' },
+  's2.predtr': { en: 'Predicted classification · training graph', de: 'Vorhergesagte Klassifikation · Trainingsgraph' },
+  's2.predte': { en: 'Predicted classification · test graph', de: 'Vorhergesagte Klassifikation · Testgraph' },
+  's2.leg.p0': { en: 'predicted 0', de: 'Vorhersage 0' },
+  's2.leg.p1': { en: 'predicted 1', de: 'Vorhersage 1' },
+  's2.leg.miss': { en: 'misclassified', de: 'falsch klassifiziert' },
+  's3.k': { en: 'Discussion', de: 'Diskussion' },
+  's3.h': { en: 'Reading the loss curves', de: 'Die Loss-Kurven lesen' },
+  's3.p1': {
+    en: '<b>Train loss → ≈ 0.</b> With 22 parameters and 8 nodes, the model can fit the training labels almost perfectly; CrossEntropy keeps shrinking as logits grow more confident. Watch the loss drop steeply in the first ~30 epochs, then crawl: Adam has found the basin and is fine-tuning logit margins. <b>The log toggle</b> (the notebook suggests <span style="font-family:var(--mono)">plt.yscale(\'log\')</span>) makes this tail visible at all.',
+    de: '<b>Train-Loss → ≈ 0.</b> Mit 22 Parametern und 8 Knoten kann das Modell die Trainingslabels fast perfekt treffen; CrossEntropy schrumpft weiter, solange die Logits selbstsicherer werden. Der Loss fällt in den ersten ~30 Epochen steil, danach kriecht er: Adam hat die Mulde gefunden und feilt an den Logit-Margen. <b>Der Log-Schalter</b> (das Notebook schlägt <span style="font-family:var(--mono)">plt.yscale(\'log\')</span> vor) macht dieses Ende überhaupt erst sichtbar.'
+  },
+  's3.p2': {
+    en: '<b>Test loss stays higher — and may bump.</b> The test graph has different structure, so its loss settles around 0.1–0.6 instead of 0: a <b>generalization gap</b>. Mid-training spikes (often around epochs 30–60) happen when the decision boundary swings through test embeddings while reorganising — accuracy can momentarily drop before recovering. If test loss rises while train loss keeps falling, that is the textbook signature of <b>overfitting</b>; with a model this small it stays mild.',
+    de: '<b>Der Test-Loss bleibt höher — und darf zucken.</b> Der Testgraph hat eine andere Struktur, sein Loss landet daher bei 0,1–0,6 statt 0: ein <b>Generalisierungs-Gap</b>. Ausschläge mitten im Training (oft um Epoche 30–60) entstehen, wenn die Decision Boundary beim Umsortieren durch Test-Embeddings schwingt — die Accuracy kann kurz einbrechen und sich wieder fangen. Steigt der Test-Loss, während der Train-Loss weiter fällt, ist das die Lehrbuch-Signatur von <b>Overfitting</b>; bei einem so kleinen Modell bleibt sie mild.'
+  },
+  'q.title': { en: 'Self-check · Chapter 05', de: 'Selbsttest · Kapitel 05' }
+};
+Nav.init('05', PAGE_I18N);
+
+const G = GNN;
+let lr = 0.1, seed = 1;
+let trainer = G.makeTrainer({ lr, seed });
+let viewEpoch = 0;
+let running = null;
+
+const lossChart = LineChart(document.getElementById('lossChart'), { w: 520, h: 280, log: true, xlabel: 'epoch' });
+const embPlot = ScatterPlot(document.getElementById('embPlot'), { w: 420, h: 300 });
+let embKind = '2b', embSet = 'train';
+
+function paramsAt(e) { return trainer.history[Math.min(e, trainer.history.length - 1)].params; }
+
+function redraw() {
+  const H = trainer.history;
+  const last = H[H.length - 1];
+  const cur = H[Math.min(viewEpoch, H.length - 1)];
+  // stats
+  document.getElementById('stEpoch').textContent = cur.epoch + (viewEpoch < H.length - 1 ? ' / ' + last.epoch : '');
+  document.getElementById('stTrain').textContent = cur.loss.toFixed(4);
+  document.getElementById('stTest').textContent = cur.testLoss.toFixed(4);
+  document.getElementById('stTrAcc').textContent = Math.round(cur.acc * 8) + '/8';
+  document.getElementById('stTeAcc').textContent = Math.round(cur.testAcc * 6) + '/6';
+  document.getElementById('epochLab').textContent = I18n.t('ui.epoch') + ' ' + cur.epoch;
+  // scrub
+  const sc = document.getElementById('scrub');
+  sc.max = H.length - 1;
+  if (+sc.value !== viewEpoch) sc.value = viewEpoch;
+  // loss chart
+  lossChart.set({ log: document.getElementById('logScale').checked, cursor: viewEpoch });
+  lossChart.draw([
+    { data: H.map(h => h.loss), color: '#0B0B0C' },
+    { data: H.map(h => h.testLoss), color: '#E63312' }
+  ], Math.max(H.length - 1, 100));
+  // embeddings
+  const P = paramsAt(viewEpoch);
+  const graph = embSet === 'train' ? G.TRAIN_GRAPH : G.TEST_GRAPH;
+  const F = G.forward(graph, P);
+  const data = { '1a': F.z1, '1b': F.h1, '2a': F.z2, '2b': F.h2 }[embKind];
+  const fixed = (embKind === '1b' || embKind === '2b') ? { xmin: -1.15, xmax: 1.15, ymin: -1.15, ymax: 1.15 } : null;
+  embPlot.set({ fixed, auto: !fixed });
+  let boundary = null;
+  if (embKind === '2b') {
+    boundary = { w0: P.Wc[0][0] - P.Wc[0][1], w1: P.Wc[1][0] - P.Wc[1][1], b: P.bc[0] - P.bc[1] };
+  }
+  embPlot.draw(data.map((v, i) => ({
+    x: v[0], y: v[1], label: String(i),
+    color: Scale.cls(graph.y[i]),
+    shape: embSet === 'test' ? 'd' : 'c',
+    ring: F.pred[i] !== graph.y[i] ? '#0B0B0C' : null
+  })), boundary);
+  document.getElementById('embNote').textContent = I18n.t(embKind === '2b' ? 's2.embnote.2b' : 's2.embnote.other');
+  // graphs
+  drawPred('gTrain', G.TRAIN_GRAPH, P, 'trAccBadge');
+  drawPred('gTest', G.TEST_GRAPH, P, 'teAccBadge');
+}
+function drawPred(id, graph, P, badgeId) {
+  const F = G.forward(graph, P);
+  GraphView(document.getElementById(id), graph, {
+    h: 250,
+    nodeRing: i => Scale.cls(F.pred[i]),
+    nodeSub: i => F.pred[i] === graph.y[i] ? 'ŷ=' + F.pred[i] : '✗ ŷ=' + F.pred[i] + ' y=' + graph.y[i]
+  });
+  const acc = F.pred.filter((p, i) => p === graph.y[i]).length;
+  document.getElementById(badgeId).textContent = acc + '/' + graph.x.length;
+}
+
+/* controls */
+function resetTrainer() {
+  if (running) { clearInterval(running); running = null; document.getElementById('bRun').textContent = I18n.t('ui.play'); }
+  trainer = G.makeTrainer({ lr, seed });
+  viewEpoch = 0;
+  redraw();
+}
+document.getElementById('bStep1').addEventListener('click', () => { trainer.step(1); viewEpoch = trainer.history.length - 1; redraw(); });
+document.getElementById('bStep10').addEventListener('click', () => { trainer.step(10); viewEpoch = trainer.history.length - 1; redraw(); });
+document.getElementById('bRun').addEventListener('click', function () {
+  if (running) { clearInterval(running); running = null; this.textContent = I18n.t('ui.play'); return; }
+  this.textContent = I18n.t('ui.pause');
+  running = setInterval(() => {
+    trainer.step(2);
+    viewEpoch = trainer.history.length - 1;
+    redraw();
+    if (trainer.history.length - 1 >= 100) { clearInterval(running); running = null; document.getElementById('bRun').textContent = I18n.t('ui.play'); }
+  }, 80);
+});
+document.getElementById('bReset').addEventListener('click', resetTrainer);
+document.querySelectorAll('#lrSeg button').forEach(b => b.addEventListener('click', () => {
+  document.querySelectorAll('#lrSeg button').forEach(x => x.classList.remove('on'));
+  b.classList.add('on'); lr = parseFloat(b.dataset.lr); resetTrainer();
+}));
+document.getElementById('seedIn').addEventListener('change', e => { seed = +e.target.value || 0; resetTrainer(); });
+document.getElementById('seedDice').addEventListener('click', () => {
+  seed = Math.floor(Math.random() * 10000);
+  document.getElementById('seedIn').value = seed;
+  resetTrainer();
+});
+document.getElementById('scrub').addEventListener('input', e => { viewEpoch = +e.target.value; redraw(); });
+document.getElementById('logScale').addEventListener('change', redraw);
+document.querySelectorAll('#embPick button').forEach(b => b.addEventListener('click', () => {
+  document.querySelectorAll('#embPick button').forEach(x => x.classList.remove('on'));
+  b.classList.add('on'); embKind = b.dataset.e; redraw();
+}));
+document.querySelectorAll('#setPick button').forEach(b => b.addEventListener('click', () => {
+  document.querySelectorAll('#setPick button').forEach(x => x.classList.remove('on'));
+  b.classList.add('on'); embSet = b.dataset.s; redraw();
+}));
+
+/* quiz */
+const QUESTIONS = [
+  {
+    q: { en: 'Which loss does the notebook use, and on what?', de: 'Welchen Loss nutzt das Notebook, und worauf?' },
+    opts: [
+      { en: 'MSE on the embeddings h2b', de: 'MSE auf den Embeddings h2b' },
+      { en: 'CrossEntropyLoss on the logits of all training nodes', de: 'CrossEntropyLoss auf den Logits aller Trainingsknoten' },
+      { en: 'BCE on edge probabilities', de: 'BCE auf Kanten-Wahrscheinlichkeiten' }
+    ],
+    correct: 1,
+    expl: { en: 'criterion = torch.nn.CrossEntropyLoss(); loss = criterion(out, data.y) — full-batch node classification.', de: 'criterion = torch.nn.CrossEntropyLoss(); loss = criterion(out, data.y) — Full-Batch-Knotenklassifikation.' }
+  },
+  {
+    q: { en: 'After training, train loss ≈ 0.006 but test loss ≈ 0.12. What is this difference called?', de: 'Nach dem Training: Train-Loss ≈ 0,006, Test-Loss ≈ 0,12. Wie heißt diese Differenz?' },
+    opts: [
+      { en: 'Vanishing gradient', de: 'Vanishing Gradient' },
+      { en: 'Generalization gap', de: 'Generalisierungs-Gap' },
+      { en: 'Over-smoothing', de: 'Over-Smoothing' }
+    ],
+    correct: 1,
+    expl: { en: 'The model fits seen data better than unseen data. Mild here — predictions can still be 6/6 — but the gap never fully closes.', de: 'Das Modell passt auf gesehene Daten besser als auf ungesehene. Hier mild — die Vorhersagen können trotzdem 6/6 sein — aber das Gap schließt sich nie ganz.' }
+  },
+  {
+    q: { en: 'Why are the weights never updated on the test graph?', de: 'Warum werden die Gewichte nie auf dem Testgraphen aktualisiert?' },
+    opts: [
+      { en: 'The test graph is too small', de: 'Der Testgraph ist zu klein' },
+      { en: 'Test data must stay unseen to measure generalization honestly', de: 'Testdaten müssen ungesehen bleiben, um Generalisierung ehrlich zu messen' },
+      { en: 'Adam cannot handle two graphs', de: 'Adam kann nicht mit zwei Graphen umgehen' }
+    ],
+    correct: 1,
+    expl: { en: 'test_loss is computed with model(...) only — no zero_grad/backward/step. Training on it would make the metric meaningless.', de: 'test_loss wird nur mit model(...) berechnet — ohne zero_grad/backward/step. Darauf zu trainieren würde die Metrik wertlos machen.' }
+  },
+  {
+    q: { en: 'Set lr = 0.3 and retrain a few seeds. What do you observe (and why)?', de: 'Setze lr = 0,3 und trainiere ein paar Seeds neu. Was beobachtest du (und warum)?' },
+    opts: [
+      { en: 'Always faster, always better — bigger is bigger', de: 'Immer schneller, immer besser — mehr ist mehr' },
+      { en: 'Loss can oscillate or jump: steps overshoot the minimum', de: 'Der Loss kann oszillieren oder springen: Schritte schießen übers Minimum hinaus' },
+      { en: 'Nothing changes, Adam ignores lr', de: 'Nichts ändert sich, Adam ignoriert lr' }
+    ],
+    correct: 1,
+    expl: { en: 'Large steps overshoot and bounce around the loss valley — sometimes still converging, sometimes wildly. That’s the classic lr trade-off.', de: 'Große Schritte schießen übers Tal hinaus und springen herum — mal konvergiert es trotzdem, mal wild daneben. Der klassische lr-Trade-off.' }
+  }
+];
+Quiz.mount(document.getElementById('quiz'), QUESTIONS, I18n.t('q.title'));
+
+redraw();
+window.addEventListener('langchange', redraw);
+</script>
+</body>
+</html>

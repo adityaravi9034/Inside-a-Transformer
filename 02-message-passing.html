@@ -1,0 +1,575 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>02 · Message Passing — GNN Explorer</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;700;800;900&family=IBM+Plex+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="assets/style.css">
+<link rel="icon" type="image/svg+xml" href="assets/favicon.svg">
+<style>
+.agg-box{fill:#fff;stroke:#0B0B0C;stroke-width:1.3}
+.agg-box.hl{stroke:#E63312;stroke-width:2.5}
+.agg-label{font:600 9px 'IBM Plex Mono',monospace;text-anchor:middle;dominant-baseline:central}
+.ct-edge{stroke:#9a9a94;stroke-width:1.2;fill:none}
+.ct-edge.self{stroke:#1F5EDC;stroke-width:1.6}
+.ct-edge.nbr{stroke:#E63312;stroke-width:1.2}
+.ct-val{font:500 9px 'IBM Plex Mono',monospace;fill:#5B5B57;text-anchor:middle}
+.colhead{font:600 9.5px 'IBM Plex Mono',monospace;fill:#5B5B57;text-anchor:middle;letter-spacing:.08em}
+.chiprow{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:10px 0}
+.chip{display:inline-flex;align-items:center;gap:6px;border:1px solid var(--line);padding:5px 8px;font:600 12px var(--mono)}
+.chip button{border:0;background:none;color:var(--red);font-weight:700;padding:0 2px}
+.aggbar{display:flex;align-items:flex-end;gap:26px;height:150px;padding:10px 8px 0}
+.aggbar .bar{width:62px;display:flex;flex-direction:column;justify-content:flex-end;align-items:center;gap:6px;height:100%}
+.aggbar .bar i{width:100%;background:var(--ink);border:1px solid var(--ink);transition:height .25s}
+.aggbar .bar.red i{background:var(--red);border-color:var(--red)}
+.aggbar .bar span{font:600 11px var(--mono)}
+.aggbar .bar label{font:500 9.5px var(--mono);letter-spacing:.1em;text-transform:uppercase;color:var(--muted)}
+.mp-stage{min-height:120px}
+</style>
+</head>
+<body>
+<main>
+  <p class="crumb"><b>02</b><span data-i18n="crumb"></span></p>
+  <div class="pagehead">
+    <div class="bignum">02</div>
+    <h1 data-i18n="h1"></h1>
+    <p class="lead" data-i18n-html="lead"></p>
+  </div>
+
+  <!-- 1 · the idea -->
+  <section class="sec first">
+    <p class="kicker"><span class="No">1</span><span data-i18n="s1.k"></span></p>
+    <h2 data-i18n="s1.h"></h2>
+    <p data-i18n-html="s1.p1"></p>
+    <div class="eq" id="eqMain"></div>
+    <p data-i18n-html="s1.p2"></p>
+    <div class="panel" style="margin-top:14px">
+      <div class="panel-h"><span class="dot"></span><span data-i18n="s1.diff"></span></div>
+      <div class="panel-b">
+        <div class="grid c2">
+          <div>
+            <p class="smallcaps" style="margin:0 0 6px">GNN-101</p>
+            <div class="eq" style="margin:0">h<sub>i</sub>′ = σ( <span class="fn">W</span>·mean<sub>j∈N(i)∪{i}</sub>(h<sub>j</sub>) + <span class="fb">b</span> )</div>
+            <p class="note" data-i18n="s1.diff101"></p>
+          </div>
+          <div>
+            <p class="smallcaps" style="margin:0 0 6px" data-i18n="s1.oursheet"></p>
+            <div class="eq" style="margin:0">h<sub>i</sub>′ = tanh( <span class="fs">W<sub>self</sub></span>·h<sub>i</sub> + <span class="fn">W<sub>neigh</sub></span>·mean<sub>j∈N(i)</sub>(h<sub>j</sub>) + <span class="fb">b</span> )</div>
+            <p class="note" data-i18n="s1.diffours"></p>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 2 · message passing stepper -->
+  <section class="sec">
+    <p class="kicker"><span class="No">2</span><span data-i18n="s2.k"></span></p>
+    <h2 data-i18n="s2.h"></h2>
+    <p data-i18n-html="s2.p1"></p>
+    <div class="grid s32">
+      <div class="panel">
+        <div class="panel-h"><span class="dot"></span><span data-i18n="s2.panel"></span>
+          <span class="right" id="mpNodePick"></span>
+        </div>
+        <div class="panel-b">
+          <svg id="mpGraph" style="width:100%"></svg>
+        </div>
+      </div>
+      <div class="panel">
+        <div class="panel-h"><span id="mpStageTitle"></span>
+          <span class="right step-dots" id="mpDots"></span>
+        </div>
+        <div class="panel-b mp-stage" id="mpStage"></div>
+        <div class="panel-b" style="border-top:1px solid var(--hair)">
+          <div class="btnrow">
+            <button class="btn" id="mpPrev" data-i18n="ui.back"></button>
+            <button class="btn primary" id="mpNext" data-i18n="ui.next"></button>
+            <button class="btn red" id="mpAuto" data-i18n="s2.auto"></button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 3 · aggregator lab -->
+  <section class="sec">
+    <p class="kicker"><span class="No">3</span><span data-i18n="s3.k"></span></p>
+    <h2 data-i18n="s3.h"></h2>
+    <p data-i18n-html="s3.p1"></p>
+    <div class="grid c2">
+      <div class="panel">
+        <div class="panel-h"><span class="dot"></span><span data-i18n="s3.neigh"></span>
+          <span class="right">
+            <button class="btn ghost" id="aggAdd">+</button>
+            <button class="btn ghost" id="aggDup" data-i18n="s3.dup"></button>
+            <button class="btn ghost" id="aggRnd" data-i18n="s3.rnd"></button>
+          </span>
+        </div>
+        <div class="panel-b">
+          <div class="chiprow" id="aggChips"></div>
+          <p class="note" data-i18n="s3.chipnote"></p>
+        </div>
+      </div>
+      <div class="panel">
+        <div class="panel-h"><span data-i18n="s3.results"></span></div>
+        <div class="panel-b">
+          <div class="aggbar" id="aggBars"></div>
+          <p class="note" id="aggComment" style="margin-bottom:0"></p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 4 · computation graph (Aufgabe 2) -->
+  <section class="sec">
+    <p class="kicker"><span class="No">4</span><span data-i18n="s4.k"></span></p>
+    <div class="aufgabe">Aufgabe 2</div>
+    <h2 data-i18n="s4.h"></h2>
+    <p data-i18n-html="s4.p1"></p>
+    <div class="panel">
+      <div class="panel-h"><span class="dot"></span><span data-i18n="s4.panel"></span>
+        <span class="right">
+          <span id="ctPick"></span>
+          <label class="ctl" style="margin-left:10px"><input type="checkbox" id="ctVals"> <span data-i18n="s4.shownums"></span></label>
+        </span>
+      </div>
+      <div class="panel-b">
+        <div class="grid s32">
+          <div class="scroll-x"><svg id="ctSvg"></svg></div>
+          <div>
+            <svg id="ctMini" style="width:100%"></svg>
+            <p class="note" id="ctCaption"></p>
+          </div>
+        </div>
+      </div>
+    </div>
+    <p style="margin-top:16px" data-i18n-html="s4.p2"></p>
+  </section>
+
+  <!-- 5 · receptive field -->
+  <section class="sec">
+    <p class="kicker"><span class="No">5</span><span data-i18n="s5.k"></span></p>
+    <h2 data-i18n="s5.h"></h2>
+    <p data-i18n-html="s5.p1"></p>
+    <div class="panel">
+      <div class="panel-h"><span class="dot"></span><span data-i18n="s5.panel"></span>
+        <span class="right">
+          <span id="rfPick"></span>
+          <label class="ctl" style="margin-left:12px">k =
+            <input type="range" id="rfK" min="0" max="3" value="2" style="width:90px">
+            <span class="readout" id="rfKval">2</span>
+          </label>
+        </span>
+      </div>
+      <div class="panel-b">
+        <div class="grid s32">
+          <svg id="rfGraph" style="width:100%"></svg>
+          <div>
+            <div class="statline">
+              <div class="stat"><span class="k" data-i18n="s5.reach"></span><span class="v red" id="rfCount">–</span></div>
+              <div class="stat"><span class="k" data-i18n="s5.layers"></span><span class="v" id="rfLayers">–</span></div>
+            </div>
+            <p class="note" id="rfNote" style="margin-top:12px"></p>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- quiz -->
+  <section class="sec">
+    <p class="kicker"><span class="No">6</span><span data-i18n="ui.quiz"></span></p>
+    <div id="quiz"></div>
+  </section>
+</main>
+
+<script src="assets/gnn-core.js"></script>
+<script src="assets/app.js"></script>
+<script>
+const PAGE_I18N = {
+  'crumb': { en: 'Chapter 02 · Message Passing', de: 'Kapitel 02 · Message Passing' },
+  'h1': { en: 'Nodes learn by gossiping', de: 'Knoten lernen durch Tratschen' },
+  'lead': {
+    en: 'One GNN layer = every node <b>collects</b> its neighbours’ vectors, <b>aggregates</b> them, and <b>updates</b> itself. Stack layers and information travels further. That single idea powers everything on this site.',
+    de: 'Ein GNN-Layer = jeder Knoten <b>sammelt</b> die Vektoren seiner Nachbarn ein, <b>aggregiert</b> sie und <b>aktualisiert</b> sich selbst. Stapelt man Layer, reist Information weiter. Diese eine Idee treibt alles auf dieser Seite an.'
+  },
+  's1.k': { en: 'The SAGE layer', de: 'Der SAGE-Layer' },
+  's1.h': { en: 'Aggregate, then update', de: 'Aggregieren, dann updaten' },
+  's1.p1': {
+    en: 'The exercise uses <b>SAGEConv</b> layers (from GraphSAGE, Hamilton et al. 2017). For node i, a layer computes:',
+    de: 'Die Übung nutzt <b>SAGEConv</b>-Layer (aus GraphSAGE, Hamilton et al. 2017). Für Knoten i berechnet ein Layer:'
+  },
+  's1.p2': {
+    en: 'Three colour-coded ingredients: the <span style="color:#1F5EDC;font-weight:700">self path</span> (the node’s own vector, with its own weights <b>W<sub>self</sub></b>), the <span style="color:#E63312;font-weight:700">neighbour path</span> (the <b>mean</b> of all neighbours, weights <b>W<sub>neigh</sub></b>) and a <span style="color:#5B5B57;font-weight:700">bias</span>. A tanh squashes the result into (−1, 1). The sheet stresses one subtlety versus GNN-101:',
+    de: 'Drei farblich markierte Zutaten: der <span style="color:#1F5EDC;font-weight:700">Self-Pfad</span> (der eigene Vektor des Knotens mit eigenen Gewichten <b>W<sub>self</sub></b>), der <span style="color:#E63312;font-weight:700">Nachbar-Pfad</span> (der <b>Mittelwert</b> aller Nachbarn, Gewichte <b>W<sub>neigh</sub></b>) und ein <span style="color:#5B5B57;font-weight:700">Bias</span>. Ein tanh staucht das Ergebnis in (−1, 1). Der Zettel betont eine Feinheit gegenüber GNN-101:'
+  },
+  's1.diff': { en: 'Same family, different recipe', de: 'Gleiche Familie, anderes Rezept' },
+  's1.diff101': { en: 'GNN-101 mixes the node itself into the mean — one shared weight matrix.', de: 'GNN-101 mischt den Knoten selbst in den Mittelwert — eine gemeinsame Gewichtsmatrix.' },
+  's1.oursheet': { en: 'Übungszettel 9 (this site)', de: 'Übungszettel 9 (diese Seite)' },
+  's1.diffours': { en: 'Our model keeps self and neighbours separate: the self node does NOT enter the mean and gets its own weights. No dropout, tanh as nonlinearity.', de: 'Unser Modell trennt Self und Nachbarn: Der Self-Knoten geht NICHT in den Mittelwert ein und erhält eigene Gewichte. Kein Dropout, tanh als Nichtlinearität.' },
+  's2.k': { en: 'Watch one layer work', de: 'Ein Layer bei der Arbeit' },
+  's2.h': { en: 'The message-passing stepper', de: 'Der Message-Passing-Stepper' },
+  's2.p1': {
+    en: 'Pick a node, then step through <b>layer 1</b> of the real network — with the trained weights from the sheet. Every number you’ll see here reappears in the spreadsheet of Chapter 03.',
+    de: 'Wähle einen Knoten und gehe Schritt für Schritt durch <b>Layer 1</b> des echten Netzes — mit den trainierten Gewichten des Zettels. Jede Zahl von hier taucht im Spreadsheet von Kapitel 03 wieder auf.'
+  },
+  's2.panel': { en: 'Test graph · layer 1', de: 'Testgraph · Layer 1' },
+  's2.auto': { en: 'Auto-play', de: 'Auto-Play' },
+  'mp.t0': { en: 'Step 0 — pick', de: 'Schritt 0 — wählen' },
+  'mp.t1': { en: 'Step 1 — collect', de: 'Schritt 1 — einsammeln' },
+  'mp.t2': { en: 'Step 2 — aggregate', de: 'Schritt 2 — aggregieren' },
+  'mp.t3': { en: 'Step 3 — transform', de: 'Schritt 3 — transformieren' },
+  'mp.t4': { en: 'Step 4 — activate', de: 'Schritt 4 — aktivieren' },
+  'mp.s0': { en: 'Node {i} is selected. Its own feature: x = {x}. Press Next to let its neighbours speak.', de: 'Knoten {i} ist gewählt. Eigenes Feature: x = {x}. Drück Weiter, damit die Nachbarn sprechen.' },
+  'mp.s1': { en: 'Messages arrive from N({i}) = {nb}. Each neighbour sends its raw feature.', de: 'Nachrichten kommen von N({i}) = {nb}. Jeder Nachbar schickt sein rohes Feature.' },
+  'mp.s2': { en: 'Mean aggregation — order doesn’t matter, degree doesn’t inflate the result:', de: 'Mittelwert-Aggregation — Reihenfolge egal, der Grad bläht nichts auf:' },
+  'mp.s3': { en: 'Now both paths get their weights (self ≠ neighbours!) plus bias:', de: 'Jetzt bekommen beide Pfade ihre Gewichte (Self ≠ Nachbarn!) plus Bias:' },
+  'mp.s4': { en: 'tanh squashes z into (−1,1). This 2-vector is node {i}’s new embedding h⁽¹⁾ — column E,F in Chapter 03.', de: 'tanh staucht z in (−1,1). Dieser 2er-Vektor ist Knoten {i}s neues Embedding h⁽¹⁾ — Spalte E,F in Kapitel 03.' },
+  's3.k': { en: 'Aggregator lab', de: 'Aggregator-Labor' },
+  's3.h': { en: 'mean vs. sum vs. max', de: 'mean vs. sum vs. max' },
+  's3.p1': {
+    en: 'Aggregation must be <b>permutation-invariant</b> — neighbours have no order. mean, sum and max all qualify, but they behave differently. Add or duplicate neighbours below and watch: <b>sum</b> grows with degree, <b>max</b> only sees the loudest neighbour, <b>mean</b> stays calm. That degree-robustness is why GraphSAGE (and our sheet) defaults to the mean.',
+    de: 'Aggregation muss <b>permutationsinvariant</b> sein — Nachbarn haben keine Reihenfolge. mean, sum und max erfüllen das, verhalten sich aber unterschiedlich. Füge unten Nachbarn hinzu oder dupliziere sie: <b>sum</b> wächst mit dem Grad, <b>max</b> hört nur den lautesten Nachbarn, <b>mean</b> bleibt ruhig. Diese Grad-Robustheit ist der Grund, warum GraphSAGE (und unser Zettel) standardmäßig den Mittelwert nimmt.'
+  },
+  's3.neigh': { en: 'Neighbour values', de: 'Nachbar-Werte' },
+  's3.dup': { en: '×2 duplicate all', de: '×2 alle duplizieren' },
+  's3.rnd': { en: 'Randomize', de: 'Zufällig' },
+  's3.chipnote': { en: 'Drag the sliders, × removes a neighbour. Try ×2: which aggregators care?', de: 'Slider ziehen, × entfernt einen Nachbarn. Probiere ×2: welche Aggregatoren reagieren?' },
+  's3.results': { en: 'Aggregated value', de: 'Aggregierter Wert' },
+  's3.note.balanced': { en: 'mean ignores how many neighbours there are — only their typical value.', de: 'mean ignoriert, wie viele Nachbarn es sind — nur ihren typischen Wert.' },
+  's4.k': { en: 'Computation graph', de: 'Computation Graph' },
+  's4.h': { en: 'Unroll the network for one node', de: 'Das Netz für einen Knoten ausrollen' },
+  's4.p1': {
+    en: 'Aufgabe 2 asks: <i>explain the computation graph for node 1, then draw those for nodes 2, 3 and 4.</i> Here they all are — generated live. Read right to left: the target’s layer-2 embedding is built from an <b>AGG</b> over its neighbours’ layer-1 embeddings (<span style="color:#E63312;font-weight:600">red</span>) plus its own layer-1 self path (<span style="color:#1F5EDC;font-weight:600">blue</span>). Each layer-1 embedding unrolls once more into raw features.',
+    de: 'Aufgabe 2 verlangt: <i>Erklären Sie den Computation Graph für Knoten 1, zeichnen Sie die für Knoten 2, 3 und 4.</i> Hier sind sie alle — live generiert. Lies von rechts nach links: Das Layer-2-Embedding des Zielknotens entsteht aus einem <b>AGG</b> über die Layer-1-Embeddings seiner Nachbarn (<span style="color:#E63312;font-weight:600">rot</span>) plus dem eigenen Layer-1-Self-Pfad (<span style="color:#1F5EDC;font-weight:600">blau</span>). Jedes Layer-1-Embedding rollt sich noch einmal in rohe Features aus.'
+  },
+  's4.panel': { en: 'Computation graph explorer', de: 'Computation-Graph-Explorer' },
+  's4.shownums': { en: 'show values', de: 'Werte zeigen' },
+  's4.p2': {
+    en: 'Notice two things. <b>Repetition:</b> the same node can appear several times in the tree (its feature is reused on several paths). <b>Receptive field:</b> with 2 layers, only nodes within <b>2 hops</b> ever enter the tree — node 1’s tree contains node 3, but never node 4.',
+    de: 'Zwei Beobachtungen. <b>Wiederholung:</b> Derselbe Knoten kann mehrfach im Baum auftauchen (sein Feature wird auf mehreren Pfaden wiederverwendet). <b>Rezeptives Feld:</b> Mit 2 Layern betreten nur Knoten innerhalb von <b>2 Hops</b> den Baum — im Baum von Knoten 1 steckt Knoten 3, aber nie Knoten 4.'
+  },
+  's4.cap': { en: 'Inputs feeding the tree are highlighted in the graph. AGG = mean aggregation.', de: 'Die Eingabeknoten des Baums sind im Graphen hervorgehoben. AGG = Mittelwert-Aggregation.' },
+  'col.input': { en: 'INPUT x', de: 'INPUT x' },
+  'col.l1': { en: 'LAYER 1 h⁽¹⁾', de: 'LAYER 1 h⁽¹⁾' },
+  'col.l2': { en: 'LAYER 2 h⁽²⁾', de: 'LAYER 2 h⁽²⁾' },
+  's5.k': { en: 'Receptive field', de: 'Rezeptives Feld' },
+  's5.h': { en: 'How far can a node see?', de: 'Wie weit sieht ein Knoten?' },
+  's5.p1': {
+    en: 'Each layer extends a node’s view by exactly one hop. <b>L layers ⇒ the prediction for a node depends on its L-hop neighbourhood</b> — nothing further. Slide k and check which nodes could ever influence the red target.',
+    de: 'Jeder Layer erweitert den Blick eines Knotens um genau einen Hop. <b>L Layer ⇒ die Vorhersage eines Knotens hängt von seiner L-Hop-Nachbarschaft ab</b> — von nichts weiter draußen. Verschiebe k und prüfe, welche Knoten den roten Zielknoten überhaupt beeinflussen können.'
+  },
+  's5.panel': { en: 'k-hop neighbourhood', de: 'k-Hop-Nachbarschaft' },
+  's5.reach': { en: 'Nodes reached', de: 'Erreichte Knoten' },
+  's5.layers': { en: 'Needs layers', de: 'Braucht Layer' },
+  's5.note': { en: 'Our network has L = 2 layers: its predictions for the target use exactly the k ≤ 2 region.', de: 'Unser Netz hat L = 2 Layer: Seine Vorhersage für den Zielknoten nutzt genau die Region k ≤ 2.' },
+  'q.title': { en: 'Self-check · Chapter 02', de: 'Selbsttest · Kapitel 02' }
+};
+Nav.init('02', PAGE_I18N);
+
+const G = GNN, TG = G.TEST_GRAPH;
+const F = G.forward(TG, G.PDF_PARAMS);
+const adj = G.neighbors(TG);
+
+/* ---- equation ---- */
+function renderEq() {
+  document.getElementById('eqMain').innerHTML =
+    'h<sub>i</sub><sup>(k+1)</sup> = tanh( <span class="fs">W<sub>self</sub><sup>(k)</sup> · h<sub>i</sub><sup>(k)</sup></span> <span class="op">+</span> <span class="fn">W<sub>neigh</sub><sup>(k)</sup> · mean<sub>j∈N(i)</sub> h<sub>j</sub><sup>(k)</sup></span> <span class="op">+</span> <span class="fb">b<sup>(k)</sup></span> )';
+}
+renderEq();
+
+/* ---- message passing stepper ---- */
+let mpNode = 1, mpStep = 0, mpTimer = null;
+const mpView = GraphView(document.getElementById('mpGraph'), TG, {
+  nodeRing: i => Scale.cls(TG.y[i]),
+  nodeSub: i => 'x=' + TG.x[i].toFixed(1),
+  onNodeClick: i => { mpNode = i; mpStep = 0; mpRender(); }
+});
+function mpPickButtons() {
+  const box = document.getElementById('mpNodePick');
+  box.innerHTML = '';
+  const seg = el('span', { class: 'seg' });
+  for (let i = 0; i < 6; i++) seg.append(el('button', { class: i === mpNode ? 'on' : '', onclick: () => { mpNode = i; mpStep = 0; mpRender(); } }, String(i)));
+  box.append(seg);
+}
+function tFill(key, vars) {
+  let s = I18n.t(key);
+  Object.entries(vars || {}).forEach(([k, v]) => { s = s.split('{' + k + '}').join(v); });
+  return s;
+}
+function mpRender() {
+  mpPickButtons();
+  const stage = document.getElementById('mpStage');
+  const dots = document.getElementById('mpDots');
+  dots.innerHTML = '';
+  for (let s = 0; s <= 4; s++) dots.append(el('i', { class: s < mpStep ? 'done' : s === mpStep ? 'on' : '' }));
+  document.getElementById('mpStageTitle').textContent = I18n.t('mp.t' + mpStep);
+  const nb = adj[mpNode];
+  const mean = F.aggX[mpNode];
+  const P = G.PDF_PARAMS;
+  stage.innerHTML = '';
+  const x = TG.x[mpNode];
+
+  if (mpStep === 0) {
+    mpView.clear(); mpView.select([mpNode]);
+    stage.append(el('p', { style: 'margin:0;font-size:14px' }, tFill('mp.s0', { i: mpNode, x: x.toFixed(1) })));
+  } else if (mpStep === 1) {
+    mpView.select([mpNode]);
+    mpView.dim(TG.x.map((_, i) => i).filter(i => i !== mpNode && !nb.includes(i)),
+      TG.edges.filter(([a, b]) => !((a === mpNode && nb.includes(b)) || (b === mpNode && nb.includes(a)))).map(([a, b]) => mpView.ekey(a, b)));
+    nb.forEach((j, idx) => setTimeout(() => mpView.pulse(j, mpNode, '#E63312', 800), idx * 180));
+    stage.append(el('p', { style: 'margin:0 0 8px;font-size:14px' }, tFill('mp.s1', { i: mpNode, nb: '{' + nb.join(', ') + '}' })));
+    const row = el('div', { class: 'chiprow' });
+    nb.forEach(j => row.append(el('span', { class: 'chip' }, `x${j} = ${TG.x[j].toFixed(1)}`)));
+    stage.append(row);
+  } else if (mpStep === 2) {
+    stage.append(el('p', { style: 'margin:0 0 8px;font-size:14px' }, I18n.t('mp.s2')));
+    stage.append(el('div', { class: 'formula' },
+      el('span', { class: 'fn' }, 'mean'), `( ${nb.map(j => TG.x[j].toFixed(1)).join(', ')} ) `,
+      el('span', { class: 'op' }, '='), ` (${nb.map(j => TG.x[j].toFixed(1)).join(' + ')}) / ${nb.length} `,
+      el('span', { class: 'op' }, '='), el('span', { class: 'fr' }, ' ' + G.fmt(mean))));
+  } else if (mpStep === 3) {
+    stage.append(el('p', { style: 'margin:0 0 8px;font-size:14px' }, I18n.t('mp.s3')));
+    const z = F.z1[mpNode];
+    const fdiv = el('div', { class: 'formula' });
+    fdiv.innerHTML =
+      `z = <span class="fs">${x.toFixed(1)} · [${P.W1s[0].map(v => v.toFixed(4)).join(', ')}]</span><br>` +
+      `&nbsp;&nbsp;+ <span class="fn">${G.fmt(mean)} · [${P.W1n[0].map(v => v.toFixed(4)).join(', ')}]</span><br>` +
+      `&nbsp;&nbsp;+ <span class="fb">[${P.b1.map(v => v.toFixed(4)).join(', ')}]</span><br>` +
+      `&nbsp;&nbsp;= <span class="fr">[${z.map(v => G.fmt(v)).join(', ')}]</span>`;
+    stage.append(fdiv);
+  } else {
+    const z = F.z1[mpNode], h = F.h1[mpNode];
+    stage.append(el('p', { style: 'margin:0 0 8px;font-size:14px' }, tFill('mp.s4', { i: mpNode })));
+    const fdiv = el('div', { class: 'formula' });
+    fdiv.innerHTML = `h⁽¹⁾ = tanh([${z.map(v => G.fmt(v)).join(', ')}])<br>&nbsp;&nbsp;&nbsp;&nbsp; = <span class="fr">[${h.map(v => G.fmt(v)).join(', ')}]</span>`;
+    stage.append(fdiv);
+  }
+}
+document.getElementById('mpPrev').addEventListener('click', () => { mpStep = Math.max(0, mpStep - 1); mpRender(); });
+document.getElementById('mpNext').addEventListener('click', () => { mpStep = Math.min(4, mpStep + 1); mpRender(); });
+document.getElementById('mpAuto').addEventListener('click', () => {
+  if (mpTimer) { clearInterval(mpTimer); mpTimer = null; return; }
+  mpStep = 0; mpRender();
+  mpTimer = setInterval(() => {
+    mpStep++;
+    if (mpStep > 4) { clearInterval(mpTimer); mpTimer = null; mpStep = 4; }
+    mpRender();
+  }, 1600);
+});
+mpRender();
+
+/* ---- aggregator lab ---- */
+let aggVals = [0.9, 0.4, 0.2];
+function aggRender() {
+  const chips = document.getElementById('aggChips');
+  chips.innerHTML = '';
+  aggVals.forEach((v, i) => {
+    const chip = el('span', { class: 'chip' },
+      el('input', { type: 'range', min: 0, max: 100, value: Math.round(v * 100), style: 'width:70px', oninput: e => { aggVals[i] = e.target.value / 100; aggRender2(); } }),
+      el('b', { 'data-aggval': i }, v.toFixed(2)),
+      el('button', { onclick: () => { aggVals.splice(i, 1); aggRender(); } }, '×'));
+    chips.append(chip);
+  });
+  aggRender2();
+}
+function aggRender2() {
+  document.querySelectorAll('[data-aggval]').forEach(b => { b.textContent = aggVals[+b.getAttribute('data-aggval')].toFixed(2); });
+  const mean = aggVals.length ? aggVals.reduce((a, b) => a + b, 0) / aggVals.length : 0;
+  const sum = aggVals.reduce((a, b) => a + b, 0);
+  const mx = aggVals.length ? Math.max(...aggVals) : 0;
+  const box = document.getElementById('aggBars');
+  box.innerHTML = '';
+  const cap = Math.max(1.0, sum);
+  [['mean', mean, true], ['sum', sum, false], ['max', mx, false]].forEach(([lab, v, red]) => {
+    box.append(el('div', { class: 'bar' + (red ? ' red' : '') },
+      el('span', null, v.toFixed(2)),
+      el('i', { style: 'height:' + Math.max(2, v / cap * 100) + '%' }),
+      el('label', null, lab)));
+  });
+  document.getElementById('aggComment').textContent =
+    `${aggVals.length} ${I18n.lang === 'de' ? 'Nachbarn' : 'neighbours'} · ` + I18n.t('s3.note.balanced');
+}
+document.getElementById('aggAdd').addEventListener('click', () => { if (aggVals.length < 10) { aggVals.push(Math.round(Math.random() * 100) / 100); aggRender(); } });
+document.getElementById('aggDup').addEventListener('click', () => { aggVals = aggVals.concat(aggVals).slice(0, 12); aggRender(); });
+document.getElementById('aggRnd').addEventListener('click', () => { aggVals = aggVals.map(() => Math.round(Math.random() * 100) / 100); aggRender(); });
+aggRender();
+
+/* ---- computation graph explorer (Aufgabe 2) ---- */
+let ctTarget = 1, ctShowVals = false;
+const ctMini = GraphView(document.getElementById('ctMini'), TG, {
+  h: 230,
+  nodeRing: i => Scale.cls(TG.y[i])
+});
+function ctPickButtons() {
+  const box = document.getElementById('ctPick');
+  box.innerHTML = '';
+  const seg = el('span', { class: 'seg' });
+  for (let i = 0; i < 6; i++) seg.append(el('button', { class: i === ctTarget ? 'on' : '', onclick: () => { ctTarget = i; ctRender(); } }, String(i)));
+  box.append(seg);
+}
+function ctRender() {
+  ctPickButtons();
+  const svg = document.getElementById('ctSvg');
+  const l1 = [ctTarget, ...adj[ctTarget]].filter((v, i, a) => a.indexOf(v) === i).sort((a, b) => a - b);
+  const inputsSet = new Set();
+  l1.forEach(u => { inputsSet.add(u); adj[u].forEach(v => inputsSet.add(v)); });
+  const inputs = [...inputsSet].sort((a, b) => a - b);
+
+  const rows = Math.max(inputs.length, l1.length);
+  const H = rows * 58 + 46, W = 620;
+  svg.setAttribute('viewBox', `0 0 ${W} ${H}`);
+  svg.setAttribute('style', `width:100%;min-width:540px`);
+  svg.innerHTML = '';
+  const yOf = (idx, total) => 38 + (idx + 0.5) * ((H - 50) / total);
+  const X = { in: 56, agg1: 188, l1: 300, agg2: 432, l2: 548 };
+  const posIn = {}, posL1 = {};
+  inputs.forEach((u, i) => posIn[u] = yOf(i, inputs.length));
+  l1.forEach((u, i) => posL1[u] = yOf(i, l1.length));
+  const yT = posL1[ctTarget] !== undefined ? (l1.length === 1 ? yOf(0, 1) : (H - 12) / 2 + 14) : H / 2;
+
+  // column headers
+  [[X.in, 'col.input'], [X.l1, 'col.l1'], [X.l2, 'col.l2']].forEach(([x, key]) => {
+    svg.append(el('text', { x, y: 18, class: 'colhead' }, I18n.t(key)));
+  });
+
+  function line(x1, y1, x2, y2, cls) { svg.append(el('line', { x1, y1, x2, y2, class: 'ct-edge ' + cls })); }
+  function aggBox(x, y, id) {
+    svg.append(el('rect', { x: x - 21, y: y - 11, width: 42, height: 22, class: 'agg-box', 'data-agg': id }));
+    svg.append(el('text', { x, y, class: 'agg-label' }, 'AGG'));
+  }
+  function nodeC(x, y, u, kind, val) {
+    const g = el('g', { class: 'gv-node', style: 'cursor:pointer' });
+    g.append(el('circle', { cx: x, cy: y, r: 14, fill: Scale.feature(TG.x[u]) }));
+    g.append(el('text', { x, y, fill: Scale.featureText(TG.x[u]) }, String(u)));
+    if (ctShowVals && val) g.append(el('text', { x, y: y + 24, class: 'ct-val' }, val));
+    g.addEventListener('mouseenter', () => { ctMini.select([u]); });
+    g.addEventListener('mouseleave', () => { ctMini.select([]); ctMini.dim(TG.x.map((_, i) => i).filter(i => !inputsSet.has(i))); });
+    svg.append(g);
+  }
+
+  // edges: inputs -> AGG1(u) and self input -> l1 node
+  l1.forEach(u => {
+    const yU = posL1[u];
+    adj[u].forEach(v => line(X.in + 14, posIn[v], X.agg1 - 22, yU, 'nbr'));
+    line(X.in + 14, posIn[u], X.l1 - 15, yU, 'self');
+    line(X.agg1 + 21, yU, X.l1 - 15, yU, 'nbr');
+  });
+  // edges: l1 -> AGG2 and self l1(target) -> l2
+  adj[ctTarget].forEach(u => line(X.l1 + 14, posL1[u], X.agg2 - 22, yT, 'nbr'));
+  line(X.l1 + 14, posL1[ctTarget], X.l2 - 15, yT, 'self');
+  line(X.agg2 + 21, yT, X.l2 - 15, yT, 'nbr');
+
+  // boxes & nodes on top
+  l1.forEach(u => aggBox(X.agg1, posL1[u], 'a1-' + u));
+  aggBox(X.agg2, yT, 'a2');
+  inputs.forEach(u => nodeC(X.in, posIn[u], u, 'in', 'x=' + TG.x[u].toFixed(1)));
+  l1.forEach(u => nodeC(X.l1, posL1[u], u, 'l1', ctShowVals ? `[${F.h1[u].map(v => v.toFixed(2)).join(',')}]` : null));
+  nodeC(X.l2, yT, ctTarget, 'l2', ctShowVals ? `[${F.h2[ctTarget].map(v => v.toFixed(2)).join(',')}]` : null);
+
+  // mini graph: highlight receptive field
+  ctMini.clear();
+  ctMini.dim(TG.x.map((_, i) => i).filter(i => !inputsSet.has(i)));
+  document.getElementById('ctCaption').textContent = I18n.t('s4.cap');
+}
+document.getElementById('ctVals').addEventListener('change', e => { ctShowVals = e.target.checked; ctRender(); });
+ctRender();
+
+/* ---- receptive field ---- */
+let rfNode = 1;
+const HOPCOL = ['#E63312', '#18181A', '#7d7d78', '#c9c9c2'];
+let rfView;
+function rfRender() {
+  const k = +document.getElementById('rfK').value;
+  document.getElementById('rfKval').textContent = k;
+  const { reached, byHop } = G.khop(TG, rfNode, k);
+  rfView = GraphView(document.getElementById('rfGraph'), TG, {
+    nodeFill: i => {
+      for (let h = 0; h < byHop.length; h++) if (byHop[h].has(i)) return HOPCOL[Math.min(h, 3)];
+      return '#F2F2EC';
+    },
+    nodeTextColor: i => reached.has(i) ? '#fff' : '#8A8A85',
+    nodeSub: i => {
+      for (let h = 0; h < byHop.length; h++) if (byHop[h].has(i)) return h + ' hop' + (h === 1 ? '' : 's');
+      return '> ' + k;
+    },
+    onNodeClick: i => { rfNode = i; rfRender(); }
+  });
+  // pick buttons
+  const box = document.getElementById('rfPick');
+  box.innerHTML = '';
+  const seg = el('span', { class: 'seg' });
+  for (let i = 0; i < 6; i++) seg.append(el('button', { class: i === rfNode ? 'on' : '', onclick: () => { rfNode = i; rfRender(); } }, String(i)));
+  box.append(seg);
+  document.getElementById('rfCount').textContent = reached.size + ' / 6';
+  document.getElementById('rfLayers').textContent = 'L = ' + k;
+  document.getElementById('rfNote').textContent = I18n.t('s5.note');
+}
+document.getElementById('rfK').addEventListener('input', rfRender);
+rfRender();
+
+/* ---- quiz ---- */
+const QUESTIONS = [
+  {
+    q: { en: 'In the computation graph of node 4 (2 layers), which raw input features can influence h⁽²⁾₄?', de: 'Im Computation Graph von Knoten 4 (2 Layer): welche rohen Input-Features können h⁽²⁾₄ beeinflussen?' },
+    opts: [
+      { en: 'Only x₄', de: 'Nur x₄' },
+      { en: 'x₃ and x₄', de: 'x₃ und x₄' },
+      { en: 'x₂, x₃ and x₄', de: 'x₂, x₃ und x₄' },
+      { en: 'All six features', de: 'Alle sechs Features' }
+    ],
+    correct: 2,
+    expl: { en: 'N(4) = {3}, N(3) = {2,4}. Two hops from node 4 reach {2,3,4} — select node 4 in the explorer above to see it.', de: 'N(4) = {3}, N(3) = {2,4}. Zwei Hops ab Knoten 4 erreichen {2,3,4} — wähle oben Knoten 4 im Explorer.' }
+  },
+  {
+    q: { en: 'You double every neighbour (each value appears twice). Which aggregators change their output?', de: 'Du verdoppelst jeden Nachbarn (jeder Wert kommt doppelt vor). Welche Aggregatoren ändern ihr Ergebnis?' },
+    opts: [
+      { en: 'mean only', de: 'Nur mean' },
+      { en: 'sum only', de: 'Nur sum' },
+      { en: 'sum and max', de: 'sum und max' },
+      { en: 'All three', de: 'Alle drei' }
+    ],
+    correct: 1,
+    expl: { en: 'sum doubles; mean and max are unchanged. That is the degree-sensitivity you saw in the lab.', de: 'sum verdoppelt sich; mean und max bleiben gleich. Genau die Grad-Sensitivität aus dem Labor.' }
+  },
+  {
+    q: { en: 'What is the key difference between our SAGEConv and the GNN-101 formula?', de: 'Was ist der Kernunterschied zwischen unserem SAGEConv und der GNN-101-Formel?' },
+    opts: [
+      { en: 'We use max instead of mean', de: 'Wir nutzen max statt mean' },
+      { en: 'The self node stays out of the mean and gets separate weights', de: 'Der Self-Knoten bleibt außerhalb des Mittelwerts und bekommt eigene Gewichte' },
+      { en: 'We have no bias term', de: 'Wir haben keinen Bias-Term' }
+    ],
+    correct: 1,
+    expl: { en: 'Exactly what the sheet stresses: separate W_self and W_neigh; the self node does not enter the aggregation. Also: tanh, no dropout.', de: 'Genau das betont der Zettel: getrennte W_self und W_neigh; der Self-Knoten geht nicht in die Aggregation ein. Außerdem: tanh, kein Dropout.' }
+  },
+  {
+    q: { en: 'A 2-layer GNN must classify node 1 of the test graph. Can the feature of node 4 affect that prediction?', de: 'Ein 2-Layer-GNN klassifiziert Knoten 1 des Testgraphen. Kann das Feature von Knoten 4 die Vorhersage beeinflussen?' },
+    opts: [
+      { en: 'Yes — all nodes always interact', de: 'Ja — alle Knoten interagieren immer' },
+      { en: 'No — node 4 is 3 hops away, beyond the receptive field', de: 'Nein — Knoten 4 ist 3 Hops entfernt, außerhalb des rezeptiven Felds' },
+      { en: 'Only if the graph is directed', de: 'Nur wenn der Graph gerichtet ist' }
+    ],
+    correct: 1,
+    expl: { en: 'Path 1–2–3–4 has length 3 > 2 layers. Check it with the k-hop slider: k=2 from node 1 reaches {0,1,2,3,5} but not 4.', de: 'Der Pfad 1–2–3–4 hat Länge 3 > 2 Layer. Prüf es mit dem k-Hop-Slider: k=2 ab Knoten 1 erreicht {0,1,2,3,5}, aber nicht 4.' }
+  },
+  {
+    q: { en: 'Why must aggregation be permutation-invariant?', de: 'Warum muss die Aggregation permutationsinvariant sein?' },
+    opts: [
+      { en: 'Because neighbours have no natural order', de: 'Weil Nachbarn keine natürliche Reihenfolge haben' },
+      { en: 'To make training faster', de: 'Damit das Training schneller wird' },
+      { en: 'Because tanh requires it', de: 'Weil tanh es verlangt' }
+    ],
+    correct: 0,
+    expl: { en: 'A graph defines no ordering of N(i). The result must not depend on the order in which messages arrive — mean/sum/max all guarantee that.', de: 'Ein Graph definiert keine Reihenfolge von N(i). Das Ergebnis darf nicht davon abhängen, in welcher Reihenfolge Nachrichten eintreffen — mean/sum/max garantieren das.' }
+  }
+];
+Quiz.mount(document.getElementById('quiz'), QUESTIONS, I18n.t('q.title'));
+
+window.addEventListener('langchange', () => { renderEq(); mpRender(); aggRender2(); ctRender(); rfRender(); });
+</script>
+</body>
+</html>
